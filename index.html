@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2RIDE — МОТО МАГАЗИН • Бишкек</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Montserrat (Headings) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#141414',
+            card: '#1E1E1E',
+            elevated: '#262626',
+            neon: '#CCFF00',
+            muted: '#9E9E9E',
+          },
+          fontFamily: {
+            display: ['Montserrat', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Hide scrollbars for horizontal category pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth bottom sheet animations */
+    .sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-hidden .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+    }
+
+    /* Subtle tap feedback */
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+
+    body {
+      background-color: #0B0B0B;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start selection:bg-neon selection:text-black">
+
+  <!-- Mobile-first App Frame (full-bleed on mobile, centered 480px frame on desktop) -->
+  <div id="app" class="w-full max-w-[480px] min-h-screen bg-bg relative flex flex-col sm:border-x sm:border-white/10 sm:shadow-2xl overflow-x-hidden">
+
+    <!-- ================= HEADER ================= -->
+    <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <!-- Stylized Moto Front Icon -->
+        <div class="w-9 h-9 rounded-xl bg-elevated border border-white/10 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 7h14" />
+            <path d="M7 7l1.5 4h7L17 7" />
+            <circle cx="12" cy="11" r="2" fill="#CCFF00" stroke="none" />
+            <path d="M12 13v8" />
+            <rect x="9.5" y="15" width="5" height="6" rx="2.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-display italic font-black text-xl leading-none tracking-tight">
+            <span class="text-neon">2</span><span class="text-white">RIDE</span>
+          </div>
+          <div class="text-[10px] font-semibold tracking-widest text-muted uppercase mt-0.5">
+            МОТО МАГАЗИН • БИШКЕК
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Cart Button -->
+      <button id="headerCartBtn" onclick="openCartModal()" class="tap-scale relative p-2.5 rounded-xl bg-elevated hover:bg-white/10 border border-white/10 transition-colors" aria-label="Открыть корзину">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span id="headerCartBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-neon text-black font-bold text-[11px] flex items-center justify-center shadow-md">
+          0
+        </span>
+      </button>
+    </header>
+
+    <!-- ================= SEARCH & CATEGORIES ================= -->
+    <section class="px-4 pt-3 pb-2 space-y-3 bg-bg">
+      <!-- Search Bar -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Поиск: шлем, LAVR, держатель, эндуро..."
+          class="w-full bg-card border border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon/70 transition-colors"
+        />
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-white" aria-label="Очистить поиск">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="categoryPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- ================= CATALOG GRID ================= -->
+    <main class="flex-1 px-4 pt-2 pb-28">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="catalogTitle" class="font-display italic font-extrabold text-sm uppercase tracking-wider text-white">
+          Все товары
+        </h2>
+        <span id="catalogCount" class="text-xs text-muted">18 позиций</span>
+      </div>
+
+      <!-- 2-Column Product Grid -->
+      <div id="productGrid" class="grid grid-cols-2 gap-3">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden py-14 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-card border border-white/10 mx-auto mb-3 flex items-center justify-center text-muted">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <p class="text-white font-semibold text-sm">Ничего не найдено</p>
+        <p class="text-muted text-xs mt-1">Попробуй изменить запрос или выбрать другую категорию</p>
+        <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-elevated text-neon text-xs font-semibold border border-neon/30">
+          Сбросить фильтры
+        </button>
+      </div>
+    </main>
+
+    <!-- ================= STICKY BOTTOM CHECKOUT BAR ================= -->
+    <div id="stickyCartBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 p-3 bg-gradient-to-t from-bg via-bg/95 to-transparent">
+      <button onclick="openCartModal()" class="tap-scale w-full bg-neon text-black rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-lg shadow-neon/20 font-bold">
+        <div class="flex items-center gap-2.5">
+          <span id="stickyCartCount" class="bg-black text-neon text-xs font-extrabold px-2 py-0.5 rounded-lg">0</span>
+          <span class="font-display italic uppercase text-sm tracking-wide">Оформить заказ</span>
+        </div>
+        <span id="stickyCartTotal" class="font-display font-extrabold text-base">0 сом</span>
+      </button>
+    </div>
+
+    <!-- ================= PRODUCT DETAIL MODAL (BOTTOM SHEET) ================= -->
+    <div id="productModal" class="sheet-hidden fixed inset-0 z-40 flex justify-center items-end pointer-events-none">
+      <div onclick="closeProductModal()" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs pointer-events-auto"></div>
+      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-white/10 max-h-[88vh] flex flex-col pointer-events-auto overflow-hidden">
+        <!-- Drag handle -->
+        <div class="w-full flex justify-center pt-3 pb-1">
+          <div class="w-10 h-1 rounded-full bg-white/20"></div>
+        </div>
+
+        <div id="productModalContent" class="px-5 pb-6 pt-2 overflow-y-auto space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CART & CHECKOUT MODAL (BOTTOM SHEET) ================= -->
+    <div id="cartModal" class="sheet-hidden fixed inset-0 z-40 flex justify-center items-end pointer-events-none">
+      <div onclick="closeCartModal()" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs pointer-events-auto"></div>
+      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-white/10 max-h-[92vh] flex flex-col pointer-events-auto overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="font-display italic font-extrabold text-lg uppercase text-white">Корзина</h3>
+            <p class="text-xs text-muted">2RIDE • Бишкек</p>
+          </div>
+          <button onclick="closeCartModal()" class="p-2 rounded-xl bg-elevated text-muted hover:text-white" aria-label="Закрыть">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Body -->
+        <div id="cartModalBody" class="px-5 py-4 overflow-y-auto space-y-5 flex-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ORDER CONFIRMATION MODAL ================= -->
+    <div id="confirmModal" class="sheet-hidden fixed inset-0 z-50 flex justify-center items-end pointer-events-none">
+      <div onclick="closeConfirmModal()" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-xs pointer-events-auto"></div>
+      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-neon/40 max-h-[92vh] flex flex-col pointer-events-auto overflow-hidden">
+        <div id="confirmModalBody" class="px-5 py-6 overflow-y-auto space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+      <div id="toastText" class="bg-elevated border border-neon/50 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+        Скопировано!
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= APPLICATION LOGIC ================= -->
+  <script>
+    // =========================================================================
+    // 1. TELEGRAM WEBAPP SDK INITIALIZATION
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor('#141414');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#141414');
+      } catch (err) {
+        console.warn('Telegram WebApp init warning:', err);
+      }
+    }
+
+    function triggerHaptic(type = 'light') {
+      try {
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. PRODUCT CATALOG DATA (Strictly Motorcycle — NO Velo/Bicycles)
+    // =========================================================================
+    /*
+      ПОДКЛЮЧЕНИЕ GOOGLE SHEETS В БУДУЩЕМ:
+      Чтобы подтягивать остатки и цены напрямую из вашей Google-таблицы:
+      1. В Google Таблице: Файл -> Поделиться -> Опубликовать в интернете -> Лист «Каталог и Склад» -> CSV.
+      2. Замените CATALOG_DATA на fetch('YOUR_PUBLISHED_CSV_URL') и распарсите строки в аналогичный массив объектов.
+    */
+    const CATEGORIES = [
+      'Все',
+      'Аксессуары',
+      'Экипировка',
+      'Эндуро',
+      'Мотохимия LAVR',
+      'Хиты',
+    ];
+
+    const CATALOG_DATA = [
+      // --- Аксессуары ---
+      {
+        id: 'MT-001',
+        name: 'Держатель телефона с виброгасителем (аналог Quad Lock)',
+        category: 'Аксессуары',
+        price: 1650,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'phone',
+        description: 'Надёжная фиксация смартфона на руле с демпфером вибраций — защищает камеру телефона на бишкекских дорогах и кочках.',
+      },
+      {
+        id: 'MT-002',
+        name: 'Держатель телефона металлический на руль',
+        category: 'Аксессуары',
+        price: 950,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'phone',
+        description: 'Цельнометаллический зажим из алюминиевого сплава. Не боится дождя и солнца, подходит на большинство рулей 22–32 мм.',
+      },
+      {
+        id: 'MT-003',
+        name: 'USB-адаптер на руль с вольтметром (влагозащитный, QC 3.0)',
+        category: 'Аксессуары',
+        price: 850,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'usb',
+        description: 'Быстрая зарядка QC 3.0 прямо на байке, встроенный LED-вольтметр для контроля аккумулятора и резиновая заглушка от влаги.',
+      },
+      {
+        id: 'MT-004',
+        name: 'Мото-рюкзак жёсткий карбоновый (водонепроницаемый)',
+        category: 'Аксессуары',
+        price: 3400,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'backpack',
+        description: 'Аэродинамичный «черепаший» корпус под карбон, держит форму на высокой скорости, не промокает в дождь. Вмещает ноутбук и вещи.',
+      },
+
+      // --- Экипировка ---
+      {
+        id: 'MT-005',
+        name: 'Шлем интеграл городской (бюджетный, DOT, тонированный визор)',
+        category: 'Экипировка',
+        price: 4800,
+        stock: 'В наличии',
+        sizes: ['M', 'L', 'XL'],
+        icon: 'helmet',
+        description: 'Отличный стартовый интеграл для города. Сертификация DOT, съёмная моющаяся подкладка, стильный тонированный визор и вентиляция.',
+      },
+      {
+        id: 'MT-006',
+        name: 'Мотоперчатки с карбоновой защитой костяшек',
+        category: 'Экипировка',
+        price: 1450,
+        stock: 'В наличии',
+        sizes: ['M', 'L', 'XL'],
+        icon: 'gloves',
+        description: 'Удобные городские перчатки с жёсткой защитой костяшек, вентиляцией и сенсорными вставками на пальцах для работы со смартфоном.',
+      },
+
+      // --- Эндуро ---
+      {
+        id: 'MT-007',
+        name: 'Эндуро джерси дышащее',
+        category: 'Эндуро',
+        price: 1600,
+        stock: 'В наличии',
+        sizes: ['M', 'L', 'XL'],
+        icon: 'jersey',
+        description: 'Лёгкое износостойкое джерси для горных покатушек. Быстро отводит влагу, свободный крой отлично сидит поверх черепахи.',
+      },
+      {
+        id: 'MT-008',
+        name: 'Эндуро шлем кроссовый',
+        category: 'Эндуро',
+        price: 5200,
+        stock: 'Мало',
+        sizes: ['M', 'L', 'XL'],
+        icon: 'enduro_helmet',
+        description: 'Кроссовый шлем с длинным козырьком и развитой вентиляцией для эндуро и бездорожья. Удобная посадка под кроссовые очки.',
+      },
+      {
+        id: 'MT-009',
+        name: 'Эндуро черепаха (защита корпуса)',
+        category: 'Эндуро',
+        price: 3900,
+        stock: 'В наличии',
+        sizes: ['M', 'L', 'XL'],
+        icon: 'armor',
+        description: 'Полная защита груди, спины, плеч и локтей на дышащей сетке. Регулируемые ремни и поясничный бандаж для надёжной фиксации.',
+      },
+      {
+        id: 'MT-010',
+        name: 'Эндуро-очки (кроссовая маска)',
+        category: 'Эндуро',
+        price: 1100,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'goggles',
+        description: 'Широкий обзор, защита от пыли, веток и ультрафиолета. Мягкий поролон и силиконовая полоса на ремешке — не сползают со шлема.',
+      },
+
+      // --- Мотохимия LAVR ---
+      {
+        id: 'MT-011',
+        name: 'LAVR MOTO Смазка цепи (белая, 400 мл)',
+        category: 'Мотохимия LAVR',
+        price: 650,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'spray',
+        description: 'Проверенная синтетическая смазка цепи LAVR. Не разлетается на скорости, хорошо видна при нанесении, продлевает ресурс цепи и звёзд.',
+      },
+      {
+        id: 'MT-012',
+        name: 'LAVR MOTO Очиститель цепи (400 мл)',
+        category: 'Мотохимия LAVR',
+        price: 550,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'spray',
+        description: 'Мощный очиститель для всех типов цепей (O-Ring, X-Ring, Z-Ring). Быстро растворяет старую смазку, грязь и песок без вреда для сальников.',
+      },
+
+      // --- Хиты (Доп. товары) ---
+      {
+        id: 'MT-013',
+        name: 'Сетка-паук багажная (6 крючков)',
+        category: 'Хиты',
+        price: 350,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'net',
+        description: 'Незаменимая вещь для любого байка: легко притянуть второй шлем, рюкзак или пакет на пассажирское сиденье.',
+      },
+      {
+        id: 'MT-014',
+        name: 'Подшлемник / балаклава (дышащая)',
+        category: 'Хиты',
+        price: 400,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'balaclava',
+        description: 'Тонкий эластичный подшлемник. Сохраняет внутренность шлема чистой, защищает шею от ветра и пыли.',
+      },
+      {
+        id: 'MT-015',
+        name: 'Сумка на бедро влагозащитная',
+        category: 'Хиты',
+        price: 1250,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'bag',
+        description: 'Удобная мото-сумка для документов, телефона, ключей и кошелька. Надёжные ремни на пояс и бедро, влагозащитная молния.',
+      },
+      {
+        id: 'MT-016',
+        name: 'Замок на тормозной диск с сиреной (110 дБ)',
+        category: 'Хиты',
+        price: 1350,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'lock',
+        description: 'Компактная защита от угона со встроенным датчиком движения и громкой сиреной 110 дБ. Маст-хэв для парковки у дома или офиса.',
+      },
+      {
+        id: 'MT-017',
+        name: 'Чехол-тент для мотоцикла (водонепроницаемый)',
+        category: 'Хиты',
+        price: 1500,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'cover',
+        description: 'Защищает байк от дождя, пыли, солнца и лишних глаз. Внизу есть резинка и застёжка, чтобы тент не сдувало ветром.',
+      },
+      {
+        id: 'MT-018',
+        name: 'Крепление экшн-камеры на подбородок шлема',
+        category: 'Хиты',
+        price: 650,
+        stock: 'В наличии',
+        sizes: null,
+        icon: 'camera',
+        description: 'Универсальное крепление на ремнях для GoPro, DJI и аналогов. Даёт лучший ракурс от первого лица без сверления шлема.',
+      },
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let state = {
+      activeCategory: 'Все',
+      searchQuery: '',
+      // cart items: { key: 'MT-005_L', productId: 'MT-005', size: 'L', qty: 1 }
+      cart: [],
+      delivery: 'pickup', // 'pickup' (0 сом) | 'courier' (200 сом)
+      payment: 'MBank / QR', // 'MBank / QR' | 'О!Деньги' | 'Наличные'
+      phone: '',
+      comment: '',
+      selectedProductId: null,
+      selectedSize: null,
+      lastOrderText: '',
+    };
+
+    const DELIVERY_COST = {
+      pickup: 0,
+      courier: 200,
+    };
+
+    // =========================================================================
+    // 4. SVG VISUALS FOR PRODUCT CARDS (Zero broken external images)
+    // =========================================================================
+    function getProductSvg(iconType) {
+      const icons = {
+        phone: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="14" y="6" width="20" height="36" rx="4" stroke="#FFFFFF"/>
+          <line x1="21" y1="36" x2="27" y2="36" stroke="#CCFF00" stroke-width="2.5"/>
+          <path d="M9 18h5M34 18h5M9 30h5M34 30h5" stroke="#CCFF00"/>
+        </svg>`,
+        usb: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="12" y="10" width="24" height="28" rx="5" stroke="#FFFFFF"/>
+          <path d="M25 16l-5 8h6l-3 8" stroke="#CCFF00" stroke-width="2.5"/>
+        </svg>`,
+        backpack: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 12v-2a6 6 0 0 1 12 0v2" stroke="#CCFF00"/>
+          <rect x="12" y="12" width="24" height="30" rx="8" stroke="#FFFFFF"/>
+          <path d="M17 22h14M19 30h10" stroke="#CCFF00"/>
+        </svg>`,
+        helmet: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 26a14 14 0 1 1 28 0v8a4 4 0 0 1-4 4H18l-8-4v-8z" stroke="#FFFFFF"/>
+          <path d="M24 18h13v8H24a4 4 0 0 1 0-8z" fill="#CCFF00" fill-opacity="0.2" stroke="#CCFF00"/>
+        </svg>`,
+        enduro_helmet: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 24a13 13 0 0 1 25-5l7-2-4 7v9a4 4 0 0 1-4 4H17l-7-5v-8z" stroke="#FFFFFF"/>
+          <path d="M23 19h12l-2 7H23z" stroke="#CCFF00"/>
+        </svg>`,
+        gloves: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 24V12a2 2 0 0 1 4 0v9M19 21V9a2 2 0 0 1 4 0v12M23 21V10a2 2 0 0 1 4 0v11M27 22v-8a2 2 0 0 1 4 0v13c0 7-4 12-10 12h-3c-5 0-8-4-8-9v-6a2 2 0 0 1 4 0v3" stroke="#FFFFFF"/>
+          <line x1="16" y1="25" x2="29" y2="25" stroke="#CCFF00" stroke-width="3"/>
+        </svg>`,
+        jersey: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 10l-8 6 4 7 4-2v17h16V21l4 2 4-7-8-6-4 4h-8l-4-4z" stroke="#FFFFFF"/>
+          <path d="M20 22h8M22 28h4" stroke="#CCFF00" stroke-width="2.5"/>
+        </svg>`,
+        armor: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 8l13 5v11c0 9-6 15-13 18-7-3-13-9-13-18V13l13-5z" stroke="#FFFFFF"/>
+          <path d="M18 19h12M24 15v18" stroke="#CCFF00" stroke-width="2.2"/>
+        </svg>`,
+        goggles: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="16" width="34" height="16" rx="6" stroke="#FFFFFF"/>
+          <path d="M19 32l5-5 5 5" stroke="#1E1E1E" stroke-width="3"/>
+          <path d="M13 22h22" stroke="#CCFF00" stroke-width="2.5"/>
+        </svg>`,
+        spray: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="16" y="16" width="16" height="24" rx="3" stroke="#FFFFFF"/>
+          <path d="M20 16v-5h8v5" stroke="#CCFF00"/>
+          <path d="M28 11h6M35 8l3-2M35 12h4M35 15l3 2" stroke="#CCFF00"/>
+          <line x1="20" y1="26" x2="28" y2="26" stroke="#CCFF00" stroke-width="2.5"/>
+        </svg>`,
+        net: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="10" width="28" height="28" rx="4" stroke="#FFFFFF"/>
+          <path d="M10 19h28M10 29h28M19 10v28M29 10v28" stroke="#CCFF00" stroke-opacity="0.8"/>
+        </svg>`,
+        balaclava: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 22a10 10 0 1 1 20 0v14l-10 4-10-4V22z" stroke="#FFFFFF"/>
+          <rect x="18" y="18" width="12" height="5" rx="2.5" stroke="#CCFF00"/>
+        </svg>`,
+        bag: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 14h24v22a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V14z" stroke="#FFFFFF"/>
+          <path d="M8 14h32M18 22h12" stroke="#CCFF00" stroke-width="2.5"/>
+        </svg>`,
+        lock: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="12" y="20" width="24" height="18" rx="4" stroke="#FFFFFF"/>
+          <path d="M17 20v-5a7 7 0 0 1 14 0v5" stroke="#CCFF00"/>
+          <circle cx="24" cy="29" r="2.5" fill="#CCFF00" stroke="none"/>
+        </svg>`,
+        cover: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 32c2-12 8-18 16-18s14 6 16 18H8z" stroke="#FFFFFF"/>
+          <path d="M14 32v4M34 32v4M18 22h12" stroke="#CCFF00"/>
+        </svg>`,
+        camera: `<svg class="w-12 h-12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="14" width="28" height="20" rx="4" stroke="#FFFFFF"/>
+          <circle cx="28" cy="24" r="5" stroke="#CCFF00" stroke-width="2.5"/>
+          <rect x="14" y="19" width="5" height="4" rx="1" fill="#CCFF00" stroke="none"/>
+        </svg>`,
+      };
+      return icons[iconType] || icons.helmet;
+    }
+
+    // =========================================================================
+    // 5. HELPERS
+    // =========================================================================
+    function formatPrice(num) {
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сом';
+    }
+
+    function getCartItemKey(productId, size) {
+      return size ? `${productId}_${size}` : productId;
+    }
+
+    function getProductCartQty(productId) {
+      return state.cart
+        .filter((item) => item.productId === productId)
+        .reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function getCartTotals() {
+      const itemsCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      const subtotal = state.cart.reduce((sum, item) => {
+        const prod = CATALOG_DATA.find((p) => p.id === item.productId);
+        return sum + (prod ? prod.price * item.qty : 0);
+      }, 0);
+      const deliveryCost = itemsCount > 0 ? DELIVERY_COST[state.delivery] : 0;
+      return {
+        itemsCount,
+        subtotal,
+        deliveryCost,
+        total: subtotal + deliveryCost,
+      };
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 6. CART ACTIONS
+    // =========================================================================
+    function addToCart(productId, size = null) {
+      triggerHaptic('light');
+      const product = CATALOG_DATA.find((p) => p.id === productId);
+      if (!product) return;
+
+      // If product requires size and none passed, open detail sheet to pick size
+      if (product.sizes && !size) {
+        openProductModal(productId);
+        return;
+      }
+
+      const key = getCartItemKey(productId, size);
+      const existing = state.cart.find((item) => item.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ key, productId, size, qty: 1 });
+      }
+
+      updateUI();
+      showToast(size ? `Добавлено (${size})` : 'Добавлено в корзину');
+    }
+
+    function changeCartQty(key, delta) {
+      triggerHaptic('light');
+      const idx = state.cart.findIndex((item) => item.key === key);
+      if (idx === -1) return;
+
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+
+      updateUI();
+      if (!document.getElementById('cartModal').classList.contains('sheet-hidden')) {
+        renderCartModal();
+      }
+    }
+
+    function removeFromCart(key) {
+      triggerHaptic('medium');
+      state.cart = state.cart.filter((item) => item.key !== key);
+      updateUI();
+      renderCartModal();
+    }
+
+    // =========================================================================
+    // 7. RENDERING: CATEGORIES & PRODUCT GRID
+    // =========================================================================
+    function renderCategories() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const isActive = state.activeCategory === cat;
+        return `
+          <button
+            onclick="selectCategory('${cat}')"
+            class="tap-scale shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+              isActive
+                ? 'bg-neon text-black border-neon shadow-sm shadow-neon/20'
+                : 'bg-card text-muted border-white/10 hover:text-white'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      triggerHaptic('light');
+      state.activeCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const emptyState = document.getElementById('emptyState');
+      const titleEl = document.getElementById('catalogTitle');
+      const countEl = document.getElementById('catalogCount');
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = CATALOG_DATA.filter((item) => {
+        const matchCat = state.activeCategory === 'Все' || item.category === state.activeCategory;
+        const matchSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      titleEl.textContent = state.activeCategory === 'Все' ? 'Все товары' : state.activeCategory;
+      countEl.textContent = `${filtered.length} поз.`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered
+        .map((item) => {
+          const qtyInCart = getProductCartQty(item.id);
+          const isLowStock = item.stock === 'Мало';
+          const singleKey = getCartItemKey(item.id, null);
+
+          let actionHtml = '';
+          if (qtyInCart > 0 && !item.sizes) {
+            actionHtml = `
+              <div class="flex items-center justify-between bg-elevated rounded-xl p-1 border border-neon/40">
+                <button onclick="event.stopPropagation(); changeCartQty('${singleKey}', -1)" class="tap-scale w-7 h-7 rounded-lg bg-card text-white font-bold flex items-center justify-center">−</button>
+                <span class="text-xs font-bold text-neon">${qtyInCart}</span>
+                <button onclick="event.stopPropagation(); changeCartQty('${singleKey}', 1)" class="tap-scale w-7 h-7 rounded-lg bg-neon text-black font-bold flex items-center justify-center">+</button>
+              </div>
+            `;
+          } else {
+            actionHtml = `
+              <button
+                onclick="event.stopPropagation(); addToCart('${item.id}')"
+                class="tap-scale w-full py-2 rounded-xl text-xs font-bold transition-colors ${
+                  qtyInCart > 0
+                    ? 'bg-elevated text-neon border border-neon/50'
+                    : 'bg-elevated hover:bg-neon hover:text-black text-white border border-white/10'
+                }"
+              >
+                ${qtyInCart > 0 ? `В корзине (${qtyInCart}) +` : item.sizes ? 'Выбрать размер' : '+ В корзину'}
+              </button>
+            `;
+          }
+
+          return `
+            <article
+              onclick="openProductModal('${item.id}')"
+              class="bg-card border border-white/10 rounded-2xl p-3 flex flex-col justify-between cursor-pointer hover:border-white/20 transition-colors"
+            >
+              <div>
+                <!-- Visual Area -->
+                <div class="relative h-28 rounded-xl bg-gradient-to-br from-elevated to-bg border border-white/5 flex items-center justify-center mb-2.5 overflow-hidden">
+                  <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#CCFF00_1px,transparent_1px)] [background-size:10px_10px]"></div>
+                  ${getProductSvg(item.icon)}
+                  <!-- Stock Pill -->
+                  <span class="absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                    isLowStock
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      : 'bg-black/60 text-neon border border-neon/20'
+                  }">
+                    ${item.stock}
+                  </span>
+                  ${
+                    item.sizes
+                      ? `<span class="absolute bottom-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/70 text-muted border border-white/10">M/L/XL</span>`
+                      : ''
+                  }
+                </div>
+
+                <!-- Category & Title -->
+                <div class="text-[10px] text-muted font-medium uppercase tracking-wider mb-0.5 truncate">
+                  ${item.category}
+                </div>
+                <h3 class="text-xs font-semibold text-white leading-snug line-clamp-2 min-h-[2.2rem]">
+                  ${item.name}
+                </h3>
+              </div>
+
+              <!-- Price & Action -->
+              <div class="mt-3 space-y-2">
+                <div class="font-display font-extrabold text-sm text-neon">
+                  ${formatPrice(item.price)}
+                </div>
+                ${actionHtml}
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 8. PRODUCT DETAIL MODAL
+    // =========================================================================
+    function openProductModal(productId) {
+      triggerHaptic('light');
+      const product = CATALOG_DATA.find((p) => p.id === productId);
+      if (!product) return;
+
+      state.selectedProductId = productId;
+      state.selectedSize = product.sizes ? product.sizes[0] : null;
+
+      renderProductModal();
+      document.getElementById('productModal').classList.remove('sheet-hidden');
+    }
+
+    function renderProductModal() {
+      const product = CATALOG_DATA.find((p) => p.id === state.selectedProductId);
+      if (!product) return;
+
+      const isLowStock = product.stock === 'Мало';
+      const content = document.getElementById('productModalContent');
+
+      const sizePickerHtml = product.sizes
+        ? `
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-white uppercase tracking-wider">Выберите размер</span>
+              <span class="text-[11px] text-muted">Примерка в Бишкеке</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${product.sizes
+                .map((sz) => {
+                  const active = state.selectedSize === sz;
+                  return `
+                    <button
+                      onclick="selectModalSize('${sz}')"
+                      class="tap-scale py-2.5 rounded-xl font-bold text-sm border transition-all ${
+                        active
+                          ? 'bg-neon text-black border-neon'
+                          : 'bg-elevated text-white border-white/10 hover:border-white/30'
+                      }"
+                    >
+                      ${sz}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `
+        : '';
+
+      content.innerHTML = `
+        <div class="relative h-40 rounded-2xl bg-gradient-to-br from-elevated to-bg border border-white/10 flex items-center justify-center">
+          <div class="scale-125">${getProductSvg(product.icon)}</div>
+          <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-lg ${
+            isLowStock
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              : 'bg-black/70 text-neon border border-neon/25'
+          }">
+            ${product.stock}
+          </span>
+          <button onclick="closeProductModal()" class="absolute top-3 right-3 p-1.5 rounded-xl bg-black/60 text-muted hover:text-white">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div>
+          <div class="text-xs text-muted uppercase tracking-wider font-medium">${product.category} • ${product.id}</div>
+          <h3 class="text-lg font-bold text-white leading-snug mt-1">${product.name}</h3>
+          <div class="font-display font-black text-2xl text-neon mt-2">${formatPrice(product.price)}</div>
+        </div>
+
+        <p class="text-sm text-gray-300 leading-relaxed bg-elevated/60 p-3.5 rounded-xl border border-white/5">
+          ${product.description}
+        </p>
+
+        ${sizePickerHtml}
+
+        <button
+          onclick="confirmAddFromModal()"
+          class="tap-scale w-full py-3.5 rounded-2xl bg-neon text-black font-display italic font-extrabold uppercase text-sm tracking-wide shadow-lg shadow-neon/20"
+        >
+          Добавить в корзину • ${formatPrice(product.price)}
+        </button>
+      `;
+    }
+
+    function selectModalSize(size) {
+      triggerHaptic('light');
+      state.selectedSize = size;
+      renderProductModal();
+    }
+
+    function confirmAddFromModal() {
+      addToCart(state.selectedProductId, state.selectedSize);
+      closeProductModal();
+    }
+
+    function closeProductModal() {
+      document.getElementById('productModal').classList.add('sheet-hidden');
+    }
+
+    // =========================================================================
+    // 9. CART & CHECKOUT MODAL
+    // =========================================================================
+    function openCartModal() {
+      triggerHaptic('light');
+      renderCartModal();
+      document.getElementById('cartModal').classList.remove('sheet-hidden');
+    }
+
+    function closeCartModal() {
+      document.getElementById('cartModal').classList.add('sheet-hidden');
+    }
+
+    function setDelivery(type) {
+      triggerHaptic('light');
+      state.delivery = type;
+      renderCartModal();
+    }
+
+    function setPayment(method) {
+      triggerHaptic('light');
+      state.payment = method;
+      renderCartModal();
+    }
+
+    function renderCartModal() {
+      const body = document.getElementById('cartModalBody');
+
+      if (state.cart.length === 0) {
+        body.innerHTML = `
+          <div class="py-10 text-center space-y-3">
+            <div class="w-16 h-16 rounded-2xl bg-elevated mx-auto flex items-center justify-center text-muted">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+            </div>
+            <p class="text-white font-semibold">Корзина пока пустая</p>
+            <p class="text-xs text-muted">Добавь экипировку, аксессуары или химию LAVR из каталога</p>
+            <button onclick="closeCartModal()" class="mt-2 px-5 py-2.5 rounded-xl bg-neon text-black font-bold text-xs uppercase">
+              Перейти в каталог
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const totals = getCartTotals();
+
+      const itemsHtml = state.cart
+        .map((item) => {
+          const prod = CATALOG_DATA.find((p) => p.id === item.productId);
+          if (!prod) return '';
+          return `
+            <div class="bg-elevated rounded-2xl p-3 border border-white/5 flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-bg flex items-center justify-center shrink-0 scale-75">
+                ${getProductSvg(prod.icon)}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-white leading-snug line-clamp-2">${prod.name}</div>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs font-bold text-neon">${formatPrice(prod.price * item.qty)}</span>
+                  ${item.size ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-card text-muted border border-white/10">Размер: ${item.size}</span>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1.5">
+                <button onclick="removeFromCart('${item.key}')" class="text-[10px] text-muted hover:text-red-400">Удалить</button>
+                <div class="flex items-center gap-1.5 bg-card rounded-lg p-1 border border-white/10">
+                  <button onclick="changeCartQty('${item.key}', -1)" class="w-6 h-6 rounded bg-elevated text-white text-xs font-bold">−</button>
+                  <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
+                  <button onclick="changeCartQty('${item.key}', 1)" class="w-6 h-6 rounded bg-neon text-black text-xs font-bold">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      body.innerHTML = `
+        <!-- Items -->
+        <div class="space-y-2.5">
+          ${itemsHtml}
+        </div>
+
+        <!-- Delivery Selector -->
+        <div class="space-y-2">
+          <label class="text-xs font-semibold text-muted uppercase tracking-wider block">Способ получения</label>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="setDelivery('pickup')" class="tap-scale p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
+              state.delivery === 'pickup' ? 'bg-neon/10 border-neon text-white' : 'bg-elevated border-white/10 text-muted'
+            }">
+              <div>
+                <div class="text-xs font-bold text-white">Самовывоз (Бишкек)</div>
+                <div class="text-[11px] text-muted">Забрать по договорённости сегодня</div>
+              </div>
+              <span class="text-xs font-bold text-neon">0 сом</span>
+            </button>
+            <button onclick="setDelivery('courier')" class="tap-scale p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
+              state.delivery === 'courier' ? 'bg-neon/10 border-neon text-white' : 'bg-elevated border-white/10 text-muted'
+            }">
+              <div>
+                <div class="text-xs font-bold text-white">Курьер по Бишкеку</div>
+                <div class="text-[11px] text-muted">Доставка в день заказа</div>
+              </div>
+              <span class="text-xs font-bold text-white">200 сом</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Selector -->
+        <div class="space-y-2">
+          <label class="text-xs font-semibold text-muted uppercase tracking-wider block">Способ оплаты</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${['MBank / QR', 'О!Деньги', 'Наличные']
+              .map(
+                (m) => `
+              <button onclick="setPayment('${m}')" class="tap-scale py-2.5 px-2 rounded-xl border text-xs font-bold transition-all ${
+                state.payment === m ? 'bg-neon text-black border-neon' : 'bg-elevated text-white border-white/10'
+              }">
+                ${m}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <!-- Contact Inputs -->
+        <div class="space-y-2.5">
+          <div>
+            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Телефон для связи *</label>
+            <input
+              id="phoneInput"
+              type="tel"
+              value="${state.phone}"
+              oninput="state.phone = this.value"
+              placeholder="+996 (___) __-__-__"
+              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon"
+            />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Адрес / Комментарий</label>
+            <textarea
+              id="commentInput"
+              rows="2"
+              oninput="state.comment = this.value"
+              placeholder="Улица, ориентир или модель мотоцикла..."
+              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon resize-none"
+            >${state.comment}</textarea>
+          </div>
+        </div>
+
+        <!-- Summary & Checkout CTA -->
+        <div class="bg-bg rounded-2xl p-4 border border-white/10 space-y-2">
+          <div class="flex justify-between text-xs text-muted">
+            <span>Товары (${totals.itemsCount} шт.)</span>
+            <span>${formatPrice(totals.subtotal)}</span>
+          </div>
+          <div class="flex justify-between text-xs text-muted">
+            <span>Доставка</span>
+            <span>${totals.deliveryCost === 0 ? 'Бесплатно' : formatPrice(totals.deliveryCost)}</span>
+          </div>
+          <div class="border-t border-white/10 pt-2 flex justify-between items-center">
+            <span class="text-sm font-bold text-white">Итого к оплате</span>
+            <span class="font-display font-black text-xl text-neon">${formatPrice(totals.total)}</span>
+          </div>
+        </div>
+
+        <button
+          onclick="submitOrder()"
+          class="tap-scale w-full py-4 rounded-2xl bg-neon text-black font-display italic font-extrabold uppercase text-sm tracking-wide shadow-lg shadow-neon/20"
+        >
+          Оформить заказ • ${formatPrice(totals.total)}
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 10. ORDER SUBMISSION & CONFIRMATION
+    // =========================================================================
+    function submitOrder() {
+      const phone = state.phone.trim();
+      if (!phone || phone.length < 6) {
+        triggerHaptic('medium');
+        showToast('Укажи номер телефона (+996 ...)');
+        const phoneEl = document.getElementById('phoneInput');
+        if (phoneEl) phoneEl.focus();
+        return;
+      }
+
+      triggerHaptic('heavy');
+      const totals = getCartTotals();
+      const orderNum = '2R-' + Math.floor(1000 + Math.random() * 9000);
+
+      const itemsList = state.cart.map((item) => {
+        const prod = CATALOG_DATA.find((p) => p.id === item.productId);
+        return {
+          id: prod.id,
+          name: prod.name,
+          size: item.size,
+          qty: item.qty,
+          price: prod.price,
+          sum: prod.price * item.qty,
+        };
+      });
+
+      const orderPayload = {
+        orderId: orderNum,
+        store: '2RIDE — МОТО МАГАЗИН (Бишкек)',
+        items: itemsList,
+        delivery: state.delivery === 'pickup' ? 'Самовывоз (Бишкек)' : 'Курьер по Бишкеку (200 сом)',
+        payment: state.payment,
+        phone,
+        comment: state.comment.trim() || '—',
+        total: totals.total,
+      };
+
+      // Build formatted Russian order text for copying / Telegram
+      const lines = [
+        `🏍 ЗАКАЗ #${orderNum} — 2RIDE (@2ride.kg)`,
+        ``,
+        ...itemsList.map(
+          (i, idx) =>
+            `${idx + 1}. ${i.name}${i.size ? ` [${i.size}]` : ''} × ${i.qty} шт. — ${formatPrice(i.sum)}`
+        ),
+        ``,
+        `📦 Получение: ${orderPayload.delivery}`,
+        `💳 Оплата: ${orderPayload.payment}`,
+        `📞 Телефон: ${orderPayload.phone}`,
+        `💬 Комментарий: ${orderPayload.comment}`,
+        `🔥 ИТОГО: ${formatPrice(orderPayload.total)}`,
+      ];
+      state.lastOrderText = lines.join('\n');
+
+      // Send data to Telegram Bot if running inside Telegram Mini App
+      if (tg && tg.initData) {
+        try {
+          tg.sendData(JSON.stringify(orderPayload));
+        } catch (err) {
+          console.warn('tg.sendData fallback:', err);
+        }
+      }
+
+      // Clear cart & show confirmation screen
+      state.cart = [];
+      updateUI();
+      closeCartModal();
+      showConfirmModal(orderNum, state.lastOrderText);
+    }
+
+    function showConfirmModal(orderNum, summaryText) {
+      const body = document.getElementById('confirmModalBody');
+      const tgShareUrl = `https://t.me/2ride_kg`;
+
+      body.innerHTML = `
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 rounded-full bg-neon/15 border border-neon text-neon mx-auto flex items-center justify-center">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h3 class="font-display italic font-black text-xl uppercase text-white">Заказ #${orderNum} оформлен!</h3>
+          <p class="text-xs text-muted">Скоро свяжемся с тобой для подтверждения и выдачи</p>
+        </div>
+
+        <pre class="bg-bg border border-white/10 rounded-2xl p-3.5 text-xs text-gray-200 whitespace-pre-wrap font-sans leading-relaxed overflow-x-auto">${summaryText}</pre>
+
+        <div class="space-y-2.5 pt-1">
+          <button
+            onclick="copyOrderSummary()"
+            class="tap-scale w-full py-3 rounded-xl bg-elevated border border-white/15 text-white font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Скопировать заказ
+          </button>
+
+          <a
+            href="${tgShareUrl}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="tap-scale w-full py-3.5 rounded-xl bg-neon text-black font-display italic font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-neon/20"
+          >
+            Отправить в Telegram (@2ride.kg)
+          </a>
+
+          <button
+            onclick="closeConfirmModal()"
+            class="w-full py-2.5 text-xs font-semibold text-muted hover:text-white"
+          >
+            Вернуться в каталог
+          </button>
+        </div>
+      `;
+
+      document.getElementById('confirmModal').classList.remove('sheet-hidden');
+    }
+
+    function copyOrderSummary() {
+      triggerHaptic('light');
+      const textarea = document.createElement('textarea');
+      textarea.value = state.lastOrderText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Заказ скопирован в буфер!');
+      } catch (_) {
+        showToast('Не удалось скопировать');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('sheet-hidden');
+    }
+
+    // =========================================================================
+    // 11. SEARCH & GLOBAL UI SYNC
+    // =========================================================================
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderProducts();
+    });
+
+    function clearSearch() {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderProducts();
+    }
+
+    function resetFilters() {
+      state.activeCategory = 'Все';
+      clearSearch();
+      renderCategories();
+      renderProducts();
+    }
+
+    function updateUI() {
+      const totals = getCartTotals();
+
+      // Header badge
+      const badge = document.getElementById('headerCartBadge');
+      badge.textContent = totals.itemsCount;
+      badge.classList.toggle('hidden', totals.itemsCount === 0);
+
+      // Sticky bottom bar
+      const stickyBar = document.getElementById('stickyCartBar');
+      document.getElementById('stickyCartCount').textContent = totals.itemsCount;
+      document.getElementById('stickyCartTotal').textContent = formatPrice(totals.total);
+      stickyBar.classList.toggle('hidden', totals.itemsCount === 0);
+
+      renderProducts();
+    }
+
+    // Initial render
+    renderCategories();
+    updateUI();
+  </script>
+</body>
+</html>
