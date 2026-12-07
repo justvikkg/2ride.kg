@@ -98,13 +98,13 @@
 <body class="min-h-screen flex justify-center items-start selection:bg-neon selection:text-black">
 
   <!-- Mobile-first App Frame -->
-  <div id="app" class="w-full max-w-[480px] min-h-screen bg-bg relative flex flex-col sm:border-x sm:border-white/10 sm:shadow-2xl overflow-x-hidden">
+  <div id="app" class="w-full max-w-[480px] min-h-[100dvh] bg-bg relative flex flex-col sm:border-x sm:border-white/10 sm:shadow-2xl overflow-x-hidden">
 
     <!-- ================= STICKY HEADER ================= -->
-    <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur-md border-b border-white/10 px-4 py-3 space-y-2.5">
+    <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur-md border-b border-white/10 px-4 py-3">
       <div class="flex items-center justify-between gap-2">
-        <!-- Brand Wordmark -->
-        <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Brand Wordmark (Secret Admin Trigger: 5 rapid taps within 2s) -->
+        <div onclick="handleLogoTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
           <div class="w-9 h-9 rounded-xl bg-elevated border border-white/10 flex items-center justify-center shrink-0">
             <svg class="w-6 h-6 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 7h14" />
@@ -124,15 +124,8 @@
           </div>
         </div>
 
-        <!-- Right Controls: Sync Settings + Cart -->
+        <!-- Right Controls: Cart Button -->
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="openSyncModal()" class="tap-scale p-2.5 rounded-xl bg-elevated hover:bg-white/10 border border-white/10 text-muted hover:text-white transition-colors" aria-label="Настройки синхронизации" title="Настройки синхронизации">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-
           <button id="headerCartBtn" onclick="openCartModal()" class="tap-scale relative p-2.5 rounded-xl bg-elevated hover:bg-white/10 border border-white/10 transition-colors" aria-label="Открыть корзину">
             <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="9" cy="21" r="1"></circle>
@@ -144,11 +137,6 @@
             </span>
           </button>
         </div>
-      </div>
-
-      <!-- Sync Status Pill Bar -->
-      <div id="syncStatusBar" class="flex items-center justify-between gap-2">
-        <!-- Populated dynamically -->
       </div>
     </header>
 
@@ -336,6 +324,10 @@
           <div id="syncDebugInfo" class="text-[11px] text-muted bg-elevated/50 rounded-xl p-3 border border-white/5">
             <!-- Populated dynamically -->
           </div>
+
+          <button onclick="loadCatalog(true); closeSyncModal();" class="tap-scale w-full py-2.5 rounded-xl bg-elevated border border-white/10 text-white hover:border-neon/50 font-semibold text-xs">
+            Обновить каталог сейчас
+          </button>
         </div>
       </div>
     </div>
@@ -352,28 +344,41 @@
   <!-- ================= APPLICATION LOGIC ================= -->
   <script>
     // =========================================================================
-    // 1. GOOGLE SHEETS LIVE SYNC CONFIGURATION
+    // 1. GOOGLE SHEETS & ORDER WEBHOOK CONFIGURATION
     // =========================================================================
-    // Вставьте сюда ссылку из Файл → Поделиться → Опубликовать в интернете → Бот_Каталог → CSV, если таблица закрыта по ссылке
+    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwHFWPcylRO__xKsVtmesoUlnQYHv12Ur2LMbRKeTO0mBJ31XOeU-5ACD2qe895Tr_Q/exec";
     const PUBLISHED_CSV_URL = "";
-    const SHEET_ID = "1a8VhjgGK-9x-HijVhx-phgDAdpbf3uERip07QX54gBY";
-    const SHEET_NAME = "Бот_Каталог";
+    const DEFAULT_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1a8VhjgGK-9x-HijVhx-phgDAdpbf3uERip07QX54gBY/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent("Бот_Каталог");
     const STORAGE_CSV_KEY = "2ride_custom_csv_url";
 
     function getActiveCsvEndpoint() {
       const savedUrl = (localStorage.getItem(STORAGE_CSV_KEY) || "").trim();
       if (savedUrl) return savedUrl;
       if (PUBLISHED_CSV_URL && PUBLISHED_CSV_URL.trim()) return PUBLISHED_CSV_URL.trim();
-      // Fallback gviz CSV endpoint built dynamically
-      const proto = "https://";
-      const host = "docs.google.com";
-      return `${proto}${host}/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+      return DEFAULT_SHEET_CSV_URL;
+    }
+
+    // Secret Admin Trigger: 5 rapid taps on 2RIDE logo within 2 seconds
+    let _logoTapCount = 0;
+    let _logoTapTimer = null;
+    function handleLogoTap() {
+      _logoTapCount++;
+      clearTimeout(_logoTapTimer);
+      if (_logoTapCount >= 5) {
+        _logoTapCount = 0;
+        openSyncModal();
+        return;
+      }
+      _logoTapTimer = setTimeout(() => {
+        _logoTapCount = 0;
+      }, 2000);
     }
 
     // =========================================================================
     // 2. TELEGRAM WEBAPP SDK INITIALIZATION
     // =========================================================================
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
 
     if (tg) {
       try {
@@ -390,6 +395,14 @@
       try {
         if (tg && tg.HapticFeedback) {
           tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    function triggerNotificationHaptic(type = 'success') {
+      try {
+        if (tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred) {
+          tg.HapticFeedback.notificationOccurred(type);
         }
       } catch (_) {}
     }
@@ -556,9 +569,11 @@
       cart: [],
       delivery: 'courier', // 'courier' | 'pickup'
       payment: 'MBank / QR',
+      name: tgUser && tgUser.first_name ? tgUser.first_name : '',
       phone: '',
       address: '',
       comment: '',
+      isSubmitting: false,
       modalSku: null,
       modalSize: null,
       modalQty: 1,
@@ -624,196 +639,16 @@
     }
 
     // =========================================================================
-    // 7. BRANDED PLACEHOLDER SVG ICONS (BY CATEGORY / KEYWORD)
-    // =========================================================================
-    function getCategoryIconSvg(product) {
-      const text = `${product.category} ${product.name}`.toLowerCase();
-      if (text.includes('lavr') || text.includes('смазк') || text.includes('очист') || text.includes('хим')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="16" y="16" width="16" height="24" rx="3" stroke="#FFFFFF"/>
-          <path d="M20 16v-5h8v5" stroke="#CCFF00"/>
-          <path d="M28 11h6M35 8l3-2M35 12h4M35 15l3 2" stroke="#CCFF00"/>
-          <line x1="20" y1="26" x2="28" y2="26" stroke="#CCFF00" stroke-width="2.5"/>
-        </svg>`;
-      }
-      if (text.includes('шлем')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10 26a14 14 0 1 1 28 0v8a4 4 0 0 1-4 4H18l-8-4v-8z" stroke="#FFFFFF"/>
-          <path d="M24 18h13v8H24a4 4 0 0 1 0-8z" fill="#CCFF00" fill-opacity="0.2" stroke="#CCFF00"/>
-        </svg>`;
-      }
-      if (text.includes('перчат')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 24V12a2 2 0 0 1 4 0v9M19 21V9a2 2 0 0 1 4 0v12M23 21V10a2 2 0 0 1 4 0v11M27 22v-8a2 2 0 0 1 4 0v13c0 7-4 12-10 12h-3c-5 0-8-4-8-9v-6a2 2 0 0 1 4 0v3" stroke="#FFFFFF"/>
-          <line x1="16" y1="25" x2="29" y2="25" stroke="#CCFF00" stroke-width="3"/>
-        </svg>`;
-      }
-      if (text.includes('держат') || text.includes('телефон')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="14" y="6" width="20" height="36" rx="4" stroke="#FFFFFF"/>
-          <line x1="21" y1="36" x2="27" y2="36" stroke="#CCFF00" stroke-width="2.5"/>
-          <path d="M9 18h5M34 18h5M9 30h5M34 30h5" stroke="#CCFF00"/>
-        </svg>`;
-      }
-      if (text.includes('usb') || text.includes('заряд')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="12" y="10" width="24" height="28" rx="5" stroke="#FFFFFF"/>
-          <path d="M25 16l-5 8h6l-3 8" stroke="#CCFF00" stroke-width="2.5"/>
-        </svg>`;
-      }
-      if (text.includes('рюкзак') || text.includes('сумк')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 12v-2a6 6 0 0 1 12 0v2" stroke="#CCFF00"/>
-          <rect x="12" y="12" width="24" height="30" rx="8" stroke="#FFFFFF"/>
-          <path d="M17 22h14M19 30h10" stroke="#CCFF00"/>
-        </svg>`;
-      }
-      if (text.includes('замок')) {
-        return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="12" y="20" width="24" height="18" rx="4" stroke="#FFFFFF"/>
-          <path d="M17 20v-5a7 7 0 0 1 14 0v5" stroke="#CCFF00"/>
-          <circle cx="24" cy="29" r="2.5" fill="#CCFF00" stroke="none"/>
-        </svg>`;
-      }
-      // Default Moto Gear Shield
-      return `<svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M24 8l13 5v11c0 9-6 15-13 18-7-3-13-9-13-18V13l13-5z" stroke="#FFFFFF"/>
-        <path d="M18 19h12M24 15v18" stroke="#CCFF00" stroke-width="2.2"/>
-      </svg>`;
-    }
-
-    function renderProductVisual(product, sizeClass = 'aspect-square') {
-      const placeholderHtml = `
-        <div class="w-full h-full carbon-bg flex flex-col items-center justify-center gap-1.5 select-none">
-          ${getCategoryIconSvg(product)}
-          <span class="font-display italic font-black text-[10px] tracking-widest text-white/25">2RIDE</span>
-        </div>
-      `;
-
-      if (!product.imageUrl) {
-        return `<div class="${sizeClass} w-full rounded-xl overflow-hidden border border-white/5">${placeholderHtml}</div>`;
-      }
-
-      return `
-        <div class="${sizeClass} w-full rounded-xl overflow-hidden border border-white/5 relative bg-elevated">
-          <div class="absolute inset-0 skeleton-shimmer img-skeleton"></div>
-          <img
-            src="${product.imageUrl}"
-            alt="${escapeHtml(product.name)}"
-            loading="lazy"
-            class="w-full h-full object-cover relative z-10 opacity-0 transition-opacity duration-300"
-            onload="this.classList.remove('opacity-0'); const sk = this.previousElementSibling; if(sk) sk.remove();"
-            onerror="this.parentElement.innerHTML = decodeURIComponent('${encodeURIComponent(placeholderHtml)}');"
-          />
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 8. HELPERS
-    // =========================================================================
-    function escapeHtml(str) {
-      return (str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function formatPrice(num) {
-      return (num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сом';
-    }
-
-    function getUniqueCategories() {
-      const set = new Set(['Все']);
-      state.products.forEach((p) => {
-        if (p.category) set.add(p.category);
-      });
-      return Array.from(set);
-    }
-
-    function getCartItemKey(sku, size) {
-      return size ? `${sku}__${size}` : sku;
-    }
-
-    function getProductCartQty(sku) {
-      return state.cart
-        .filter((item) => item.sku === sku)
-        .reduce((sum, item) => sum + item.qty, 0);
-    }
-
-    function getCartTotals() {
-      const itemsCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
-      const subtotal = state.cart.reduce((sum, item) => {
-        const prod = state.products.find((p) => p.sku === item.sku);
-        return sum + (prod ? prod.price * item.qty : 0);
-      }, 0);
-
-      let deliveryCost = 0;
-      if (itemsCount > 0 && state.delivery === 'courier') {
-        deliveryCost = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : COURIER_FEE;
-      }
-
-      return {
-        itemsCount,
-        subtotal,
-        deliveryCost,
-        total: subtotal + deliveryCost,
-        freeDeliveryLeft: Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal),
-      };
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      const toastText = document.getElementById('toastText');
-      toastText.textContent = message;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    // =========================================================================
-    // 9. SYNC STATUS BAR & SETTINGS MODAL
+    // 9. SYNC STATUS BAR & SETTINGS MODAL (HIDDEN ADMIN ACCESS)
     // =========================================================================
     function renderSyncStatus() {
-      const bar = document.getElementById('syncStatusBar');
-      if (state.syncMode === 'loading') {
-        bar.innerHTML = `
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-elevated border border-white/10 text-[11px] text-muted">
-            <span class="w-2 h-2 rounded-full bg-neon animate-pulse"></span>
-            <span>Загрузка каталога...</span>
-          </div>
-        `;
-      } else if (state.syncMode === 'live') {
-        bar.innerHTML = `
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neon/10 border border-neon/30 text-[11px] font-semibold text-neon">
-            <span class="w-2 h-2 rounded-full bg-neon"></span>
-            <span>Live • Таблица</span>
-          </div>
-          <button onclick="loadCatalog(true)" class="tap-scale inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-white/10 text-[11px] text-muted hover:text-white">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-            </svg>
-            <span>Обновить</span>
-          </button>
-        `;
-      } else {
-        bar.innerHTML = `
-          <button onclick="openSyncModal()" class="tap-scale inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] font-semibold text-amber-300">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span>Демо-режим • Подключить таблицу</span>
-          </button>
-          <button onclick="loadCatalog(true)" class="tap-scale p-1.5 rounded-lg bg-elevated border border-white/10 text-muted hover:text-white" aria-label="Повторить">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-            </svg>
-          </button>
+      // Status bar is hidden from customers in production; sync status is visible in the secret admin modal
+      const debug = document.getElementById('syncDebugInfo');
+      if (debug && !document.getElementById('syncModal').classList.contains('sheet-hidden')) {
+        debug.innerHTML = `
+          <div><strong>Статус:</strong> ${state.syncMode === 'live' ? 'Подключено (Live)' : state.syncMode === 'loading' ? 'Загрузка...' : 'Демо-режим'}</div>
+          <div class="truncate"><strong>Источник:</strong> ${escapeHtml(getActiveCsvEndpoint())}</div>
+          ${state.lastError ? `<div class="text-amber-300 mt-1"><strong>Причина:</strong> ${escapeHtml(state.lastError)}</div>` : ''}
         `;
       }
     }
@@ -1324,6 +1159,17 @@
         <!-- Contact Inputs -->
         <div class="space-y-2.5">
           <div>
+            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Ваше имя *</label>
+            <input
+              id="nameInput"
+              type="text"
+              value="${escapeHtml(state.name)}"
+              oninput="state.name = this.value"
+              placeholder="Как к вам обращаться?"
+              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon"
+            />
+          </div>
+          <div>
             <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Телефон для связи *</label>
             <input
               id="phoneInput"
@@ -1338,7 +1184,7 @@
             state.delivery === 'courier'
               ? `
                 <div>
-                  <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Адрес доставки в Бишкеке</label>
+                  <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Адрес доставки в Бишкеке *</label>
                   <input
                     id="addressInput"
                     type="text"
@@ -1380,25 +1226,55 @@
         </div>
 
         <button
+          id="submitOrderBtn"
           onclick="submitOrder()"
-          class="tap-scale w-full py-4 rounded-2xl bg-neon text-black font-display italic font-extrabold uppercase text-sm tracking-wide shadow-lg shadow-neon/20"
+          ${state.isSubmitting ? 'disabled' : ''}
+          class="tap-scale w-full py-4 rounded-2xl bg-neon text-black font-display italic font-extrabold uppercase text-sm tracking-wide shadow-lg shadow-neon/20 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          Оформить заказ • ${formatPrice(totals.total)}
+          ${state.isSubmitting ? 'Отправляем заказ...' : `Оформить заказ • ${formatPrice(totals.total)}`}
         </button>
       `;
     }
 
     // =========================================================================
-    // 14. ORDER SUBMISSION & CONFIRMATION
+    // 14. ORDER SUBMISSION TO GOOGLE APPS SCRIPT & CONFIRMATION
     // =========================================================================
-    function submitOrder() {
+    async function submitOrder() {
+      if (state.isSubmitting) return;
+
+      const name = state.name.trim();
       const phone = state.phone.trim();
+      const address = state.address.trim();
+
+      if (!name) {
+        triggerHaptic('medium');
+        showToast('Укажи своё имя');
+        const nameEl = document.getElementById('nameInput');
+        if (nameEl) nameEl.focus();
+        return;
+      }
+
       if (!phone || phone.length < 6) {
         triggerHaptic('medium');
         showToast('Укажи номер телефона (+996 ...)');
         const phoneEl = document.getElementById('phoneInput');
         if (phoneEl) phoneEl.focus();
         return;
+      }
+
+      if (state.delivery === 'courier' && !address) {
+        triggerHaptic('medium');
+        showToast('Укажи адрес доставки в Бишкеке');
+        const addressEl = document.getElementById('addressInput');
+        if (addressEl) addressEl.focus();
+        return;
+      }
+
+      state.isSubmitting = true;
+      const submitBtn = document.getElementById('submitOrderBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Отправляем заказ...';
       }
 
       triggerHaptic('heavy');
@@ -1410,13 +1286,17 @@
         return {
           sku: prod.sku,
           name: prod.name,
-          size: item.size,
+          size: item.size || '',
           qty: item.qty,
           price: prod.price,
-          sum: prod.price * item.qty,
-          preorder: prod.stock <= 0,
+          stock: prod.stock,
         };
       });
+
+      const tgUsername = tgUser && tgUser.username ? tgUser.username : '';
+      const tgName = tgUser
+        ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
+        : '';
 
       const deliveryLabel =
         state.delivery === 'pickup'
@@ -1425,15 +1305,24 @@
           ? 'Доставка по Бишкеку (Бесплатно)'
           : `Доставка по Бишкеку (${COURIER_FEE} сом)`;
 
-      const orderPayload = {
-        orderId: orderNum,
-        store: '2RIDE — МОТО МАГАЗИН (Бишкек)',
-        items: itemsList,
-        delivery: deliveryLabel,
-        address: state.delivery === 'courier' ? state.address.trim() || '—' : 'Самовывоз',
-        payment: state.payment,
+      const commentFull = [
+        `Оплата: ${state.payment}`,
+        state.comment.trim() ? state.comment.trim() : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      // Exact JSON payload expected by Google Apps Script doPost(e)
+      const webhookPayload = {
+        name,
         phone,
-        comment: state.comment.trim() || '—',
+        tgUsername,
+        tgName,
+        deliveryType: state.delivery === 'pickup' ? 'pickup' : 'delivery',
+        deliveryCost: totals.deliveryCost,
+        address: state.delivery === 'courier' ? address : 'Самовывоз',
+        comment: commentFull,
+        items: itemsList,
         total: totals.total,
       };
 
@@ -1442,26 +1331,35 @@
         ``,
         ...itemsList.map(
           (i, idx) =>
-            `${idx + 1}. ${i.name}${i.size ? ` [${i.size}]` : ''}${i.preorder ? ' (ПОД ЗАКАЗ)' : ''} × ${i.qty} шт. — ${formatPrice(i.sum)}`
+            `${idx + 1}. ${i.name}${i.size ? ` [${i.size}]` : ''}${i.stock <= 0 ? ' (ПОД ЗАКАЗ)' : ''} × ${i.qty} шт. — ${formatPrice(i.price * i.qty)}`
         ),
         ``,
-        `📦 Получение: ${orderPayload.delivery}`,
-        ...(state.delivery === 'courier' ? [`📍 Адрес: ${orderPayload.address}`] : []),
-        `💳 Оплата: ${orderPayload.payment}`,
-        `📞 Телефон: ${orderPayload.phone}`,
-        `💬 Комментарий: ${orderPayload.comment}`,
-        `🔥 ИТОГО: ${formatPrice(orderPayload.total)}`,
+        `👤 Имя: ${name}`,
+        `📦 Получение: ${deliveryLabel}`,
+        ...(state.delivery === 'courier' ? [`📍 Адрес: ${address}`] : []),
+        `💳 Оплата: ${state.payment}`,
+        `📞 Телефон: ${phone}`,
+        `💬 Комментарий: ${state.comment.trim() || '—'}`,
+        `🔥 ИТОГО: ${formatPrice(totals.total)}`,
       ];
       state.lastOrderText = lines.join('\n');
 
-      if (tg && tg.initData) {
-        try {
-          tg.sendData(JSON.stringify(orderPayload));
-        } catch (err) {
-          console.warn('tg.sendData fallback:', err);
-        }
+      // Send to Google Apps Script via CORS-safe no-cors + text/plain POST
+      try {
+        await fetch(ORDER_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify(webhookPayload),
+        });
+      } catch (err) {
+        console.warn('Order webhook fetch warning:', err);
       }
 
+      triggerNotificationHaptic('success');
+      state.isSubmitting = false;
       state.cart = [];
       updateUI();
       closeCartModal();
