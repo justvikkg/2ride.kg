@@ -1,468 +1,1912 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>2RIDE — МОТО МАГАЗИН • Бишкек</title>
 
-  <!-- Telegram WebApp SDK -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Montserrat (Headings) & Inter (Body) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            bg: '#141414',
-            card: '#1E1E1E',
-            elevated: '#262626',
-            neon: '#CCFF00',
-            muted: '#9E9E9E',
-          },
-          fontFamily: {
-            display: ['Montserrat', 'sans-serif'],
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <!-- Non-blocking Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 
   <style>
-    /* Hide scrollbars for horizontal category pills */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Smooth bottom sheet animations */
-    .sheet-backdrop {
-      transition: opacity 0.25s ease;
-    }
-    .sheet-panel {
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .sheet-hidden .sheet-backdrop {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .sheet-hidden .sheet-panel {
-      transform: translateY(100%);
+    :root {
+      --bg-outer: #0b0b0b;
+      --bg: #141414;
+      --card: #1e1e1e;
+      --elevated: #262626;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --neon: #ccff00;
+      --neon-soft: rgba(204, 255, 0, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --text: #ffffff;
+      --muted: #9e9e9e;
+      --danger: #f87171;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    /* Subtle tap feedback */
-    .tap-scale:active {
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    .tap:active {
       transform: scale(0.97);
     }
 
-    /* Carbon pattern for image placeholders */
-    .carbon-bg {
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .app-shell {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    /* ================= HEADER ================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(20, 20, 20, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--neon);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .brand-title .accent {
+      color: var(--neon);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cart-icon-btn {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .cart-icon-btn:hover {
+      background: #2f2f2f;
+    }
+
+    .cart-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--neon);
+      color: #000000;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(204, 255, 0, 0.35);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= SEARCH & CATEGORIES ================= */
+    .controls {
+      padding: 12px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg);
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 36px 11px 38px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      border-color: rgba(204, 255, 0, 0.7);
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+
+    .cat-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .cat-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .cat-pill.active {
+      background: var(--neon);
+      color: #000000;
+      border-color: var(--neon);
+      box-shadow: 0 2px 10px rgba(204, 255, 0, 0.22);
+    }
+
+    /* ================= CATALOG ================= */
+    .catalog-main {
+      flex: 1;
+      padding: 8px 16px 100px;
+    }
+
+    .catalog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .catalog-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .catalog-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .product-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .product-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .visual-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--elevated);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 10px;
+    }
+
+    .visual-box.wide {
+      aspect-ratio: 4 / 3;
+      margin-bottom: 0;
+    }
+
+    .visual-box.thumb {
+      width: 56px;
+      height: 56px;
+      aspect-ratio: 1 / 1;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .visual-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .carbon-fallback {
+      width: 100%;
+      height: 100%;
       background-color: #181818;
       background-image:
-        radial-gradient(rgba(204, 255, 0, 0.08) 1px, transparent 1px),
-        linear-gradient(135deg, #1d1d1d 0%, #121212 100%);
+        radial-gradient(rgba(204, 255, 0, 0.09) 1px, transparent 1px),
+        linear-gradient(135deg, #1d1d1d 0%, #111111 100%);
       background-size: 12px 12px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      user-select: none;
     }
 
-    /* Skeleton shimmer */
-    @keyframes shimmer {
-      0% { background-position: -200% 0; }
-      100% { background-position: 200% 0; }
-    }
-    .skeleton-shimmer {
-      background: linear-gradient(90deg, #1e1e1e 25%, #2a2a2a 50%, #1e1e1e 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite linear;
+    .carbon-logo {
+      font-size: 17px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      opacity: 0.85;
     }
 
-    body {
-      background-color: #0B0B0B;
-      color: #FFFFFF;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+    .carbon-logo .accent {
+      color: var(--neon);
+    }
+
+    .carbon-cat {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 3px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-promo {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      background: var(--neon);
+      color: #000000;
+      font-size: 9px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-stock {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 2;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .badge-stock.in-stock {
+      background: rgba(0, 0, 0, 0.78);
+      color: var(--neon);
+      border: 1px solid rgba(204, 255, 0, 0.28);
+    }
+
+    .badge-stock.preorder {
+      background: rgba(251, 191, 36, 0.9);
+      color: #000000;
+    }
+
+    .card-cat {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 3px;
+    }
+
+    .card-name {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 32px;
+    }
+
+    .card-footer {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .card-price {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--neon);
+    }
+
+    .card-sizes-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--elevated);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .card-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .card-btn.in-cart {
+      color: var(--neon);
+      border-color: rgba(204, 255, 0, 0.5);
+    }
+
+    .card-btn.preorder {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--elevated);
+      border: 1px solid rgba(204, 255, 0, 0.45);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn.plus {
+      background: var(--neon);
+      color: #000000;
+    }
+
+    .qty-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon);
+      min-width: 20px;
+      text-align: center;
+    }
+
+    /* ================= EMPTY STATE ================= */
+    .empty-state {
+      padding: 48px 16px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .empty-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      margin-top: 14px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--elevated);
+      color: var(--neon);
+      border: 1px solid rgba(204, 255, 0, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ================= VERSION FOOTER ================= */
+    .version-footer {
+      text-align: center;
+      padding: 20px 16px 8px;
+      font-size: 11px;
+      color: rgba(158, 158, 158, 0.45);
+      letter-spacing: 0.06em;
+      user-select: none;
+    }
+
+    /* ================= STICKY CART BAR ================= */
+    .sticky-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 30;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(to top, var(--bg) 75%, transparent);
+    }
+
+    .sticky-btn {
+      width: 100%;
+      background: var(--neon);
+      color: #000000;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(204, 255, 0, 0.22);
+    }
+
+    .sticky-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sticky-count {
+      background: #000000;
+      color: var(--neon);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .sticky-label {
+      font-size: 13px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .sticky-total {
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    /* ================= BOTTOM SHEET MODALS ================= */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .modal.z50 {
+      z-index: 50;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      opacity: 1;
+      transition: opacity 0.22s ease;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 480px;
+      max-height: 92dvh;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal.sheet-hidden .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal.sheet-hidden .modal-panel {
+      transform: translateY(105%);
+      pointer-events: none;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 10px auto 4px;
+      flex-shrink: 0;
+    }
+
+    .sheet-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+    }
+
+    .sheet-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--elevated);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn.overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 3;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--text);
+    }
+
+    .sheet-body {
+      padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ================= PRODUCT MODAL DETAILS ================= */
+    .detail-meta {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .detail-name {
+      margin: 4px 0 0;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .detail-price {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--neon);
+      margin-top: 6px;
+    }
+
+    .detail-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #d4d4d4;
+      background: rgba(38, 38, 38, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .size-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .size-btn {
+      min-width: 54px;
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .size-btn.active {
+      background: var(--neon);
+      color: #000000;
+      border-color: var(--neon);
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .modal-qty {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      flex-shrink: 0;
+    }
+
+    .modal-qty button {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-qty span {
+      width: 24px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--neon);
+      color: #000000;
+      font-size: 13px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: center;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(204, 255, 0, 0.2);
+    }
+
+    .primary-btn.preorder {
+      background: var(--amber);
+      box-shadow: 0 6px 18px rgba(251, 191, 36, 0.2);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* ================= CART ITEMS & FORM ================= */
+    .cart-item {
+      background: var(--elevated);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-item-name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cart-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .cart-item-price {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon);
+    }
+
+    .mini-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .mini-tag.amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .cart-item-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .remove-link {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .remove-link:hover {
+      color: var(--danger);
+    }
+
+    .mini-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .mini-stepper button {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .mini-stepper button.plus {
+      background: var(--neon);
+      color: #000000;
+    }
+
+    .mini-stepper span {
+      font-size: 12px;
+      font-weight: 800;
+      min-width: 16px;
+      text-align: center;
+    }
+
+    .option-card {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 10px;
+    }
+
+    .option-card.active {
+      background: var(--neon-soft);
+      border-color: var(--neon);
+    }
+
+    .option-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .option-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .option-price {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .option-price.free {
+      color: var(--neon);
+    }
+
+    .pay-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pay-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .pay-btn.active {
+      background: var(--neon);
+      color: #000000;
+      border-color: var(--neon);
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .field-input:focus, .field-textarea:focus {
+      border-color: var(--neon);
+    }
+
+    .field-textarea {
+      resize: none;
+    }
+
+    .summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .summary-total {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-total span:first-child {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .summary-total span:last-child {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--neon);
+    }
+
+    /* ================= CONFIRMATION & ADMIN ================= */
+    .confirm-check {
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: var(--neon-soft);
+      border: 1px solid var(--neon);
+      color: var(--neon);
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .order-pre {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e5e5e5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: inherit;
+    }
+
+    .admin-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #d4d4d4;
+    }
+
+    .admin-row {
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .admin-err {
+      color: var(--amber);
+      margin-top: 6px;
+    }
+
+    .row-2 {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .toast-inner {
+      background: var(--elevated);
+      border: 1px solid rgba(204, 255, 0, 0.55);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
     }
   </style>
 </head>
-<body class="min-h-screen flex justify-center items-start selection:bg-neon selection:text-black">
-
-  <!-- Mobile-first App Frame -->
-  <div id="app" class="w-full max-w-[480px] min-h-[100dvh] bg-bg relative flex flex-col sm:border-x sm:border-white/10 sm:shadow-2xl overflow-x-hidden">
+<body>
+  <div id="app" class="app-shell">
 
     <!-- ================= STICKY HEADER ================= -->
-    <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur-md border-b border-white/10 px-4 py-3">
-      <div class="flex items-center justify-between gap-2">
-        <!-- Brand Wordmark (Secret Admin Trigger: 5 rapid taps within 2s) -->
-        <div onclick="handleLogoTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
-          <div class="w-9 h-9 rounded-xl bg-elevated border border-white/10 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 7h14" />
-              <path d="M7 7l1.5 4h7L17 7" />
-              <circle cx="12" cy="11" r="2" fill="#CCFF00" stroke="none" />
-              <path d="M12 13v8" />
-              <rect x="9.5" y="15" width="5" height="6" rx="2.5" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="font-display italic font-black text-xl leading-none tracking-tight">
-              <span class="text-neon">2</span><span class="text-white">RIDE</span>
-            </div>
-            <div class="text-[10px] font-semibold tracking-widest text-muted uppercase mt-0.5 truncate">
-              МОТО МАГАЗИН • БИШКЕК
-            </div>
-          </div>
+    <header class="header">
+      <div class="brand" onclick="handleLogoTap()">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 7h14" />
+            <path d="M7 7l1.5 4h7L17 7" />
+            <circle cx="12" cy="11" r="2" fill="#CCFF00" stroke="none" />
+            <path d="M12 13v8" />
+            <rect x="9.5" y="15" width="5" height="6" rx="2.5" />
+          </svg>
         </div>
-
-        <!-- Right Controls: Cart Button -->
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="headerCartBtn" onclick="openCartModal()" class="tap-scale relative p-2.5 rounded-xl bg-elevated hover:bg-white/10 border border-white/10 transition-colors" aria-label="Открыть корзину">
-            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="9" cy="21" r="1"></circle>
-              <circle cx="20" cy="21" r="1"></circle>
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-            </svg>
-            <span id="headerCartBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-neon text-black font-bold text-[11px] flex items-center justify-center shadow-md">
-              0
-            </span>
-          </button>
+        <div class="brand-text">
+          <div class="brand-title"><span class="accent">2</span>RIDE</div>
+          <div class="brand-sub">МОТО МАГАЗИН • БИШКЕК</div>
         </div>
       </div>
+
+      <button class="cart-icon-btn tap" onclick="openCartModal()" aria-label="Открыть корзину">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span id="headerCartBadge" class="cart-badge hidden">0</span>
+      </button>
     </header>
 
     <!-- ================= SEARCH & CATEGORIES ================= -->
-    <section class="px-4 pt-3 pb-2 space-y-3 bg-bg">
-      <!-- Search Bar -->
-      <div class="relative">
-        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <section class="controls">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input
-          id="searchInput"
-          type="text"
-          placeholder="Поиск: шлем, LAVR, держатель, эндуро..."
-          class="w-full bg-card border border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon/70 transition-colors"
-        />
-        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-white" aria-label="Очистить поиск">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <input id="searchInput" class="search-input" type="text" placeholder="Поиск: шлем, LAVR, держатель, эндуро..." />
+        <button id="clearSearchBtn" class="clear-search-btn hidden" onclick="clearSearch()" aria-label="Очистить поиск">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
 
-      <!-- Dynamic Category Filter Pills -->
-      <div id="categoryPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <!-- Rendered via JS -->
-      </div>
+      <div id="categoryPills" class="cat-pills"></div>
     </section>
 
-    <!-- ================= CATALOG GRID ================= -->
-    <main class="flex-1 px-4 pt-2 pb-28">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="catalogTitle" class="font-display italic font-extrabold text-sm uppercase tracking-wider text-white">
-          Все товары
-        </h2>
-        <span id="catalogCount" class="text-xs text-muted">Загрузка...</span>
+    <!-- ================= CATALOG ================= -->
+    <main class="catalog-main">
+      <div class="catalog-head">
+        <h2 id="catalogTitle" class="catalog-title">Все товары</h2>
+        <span id="catalogCount" class="catalog-count">18 поз.</span>
       </div>
 
-      <!-- Loading Skeleton Grid -->
-      <div id="loadingGrid" class="grid grid-cols-2 gap-3">
-        <div class="bg-card border border-white/10 rounded-2xl p-3 space-y-2.5">
-          <div class="aspect-square rounded-xl skeleton-shimmer"></div>
-          <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
-          <div class="h-4 w-full rounded skeleton-shimmer"></div>
-          <div class="h-8 w-full rounded-xl skeleton-shimmer"></div>
-        </div>
-        <div class="bg-card border border-white/10 rounded-2xl p-3 space-y-2.5">
-          <div class="aspect-square rounded-xl skeleton-shimmer"></div>
-          <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
-          <div class="h-4 w-full rounded skeleton-shimmer"></div>
-          <div class="h-8 w-full rounded-xl skeleton-shimmer"></div>
-        </div>
-      </div>
+      <div id="productGrid" class="product-grid"></div>
 
-      <!-- 2-Column Product Grid -->
-      <div id="productGrid" class="hidden grid grid-cols-2 gap-3">
-        <!-- Rendered via JS -->
-      </div>
-
-      <!-- Empty Search State -->
-      <div id="emptyState" class="hidden py-14 text-center">
-        <div class="w-14 h-14 rounded-2xl bg-card border border-white/10 mx-auto mb-3 flex items-center justify-center text-muted">
-          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </div>
-        <p class="text-white font-semibold text-sm">Ничего не найдено</p>
-        <p class="text-muted text-xs mt-1">Попробуй изменить запрос или выбрать другую категорию</p>
-        <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-elevated text-neon text-xs font-semibold border border-neon/30">
-          Сбросить фильтры
-        </button>
+        <p class="empty-title">Ничего не найдено</p>
+        <p class="empty-sub">Попробуй изменить запрос или выбрать другую категорию</p>
+        <button class="reset-btn tap" onclick="resetFilters()">Сбросить фильтры</button>
       </div>
+
+      <div class="version-footer">2RIDE • v2.1</div>
     </main>
 
-    <!-- ================= STICKY BOTTOM CHECKOUT BAR ================= -->
-    <div id="stickyCartBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 p-3 bg-gradient-to-t from-bg via-bg/95 to-transparent">
-      <button onclick="openCartModal()" class="tap-scale w-full bg-neon text-black rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-lg shadow-neon/20 font-bold">
-        <div class="flex items-center gap-2.5">
-          <span id="stickyCartCount" class="bg-black text-neon text-xs font-extrabold px-2 py-0.5 rounded-lg">0</span>
-          <span class="font-display italic uppercase text-sm tracking-wide">Оформить заказ</span>
-        </div>
-        <span id="stickyCartTotal" class="font-display font-extrabold text-base">0 сом</span>
+    <!-- ================= STICKY CHECKOUT BAR ================= -->
+    <div id="stickyCartBar" class="sticky-bar hidden">
+      <button class="sticky-btn tap" onclick="openCartModal()">
+        <span class="sticky-left">
+          <span id="stickyCartCount" class="sticky-count">0</span>
+          <span class="sticky-label">Оформить заказ</span>
+        </span>
+        <span id="stickyCartTotal" class="sticky-total">0 сом</span>
       </button>
     </div>
 
     <!-- ================= PRODUCT DETAIL MODAL ================= -->
-    <div id="productModal" class="sheet-hidden fixed inset-0 z-40 flex justify-center items-end pointer-events-none">
-      <div onclick="closeProductModal()" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs pointer-events-auto"></div>
-      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-white/10 max-h-[90vh] flex flex-col pointer-events-auto overflow-hidden">
-        <div class="w-full flex justify-center pt-3 pb-1 shrink-0">
-          <div class="w-10 h-1 rounded-full bg-white/20"></div>
-        </div>
-        <div id="productModalContent" class="px-5 pb-6 pt-2 overflow-y-auto space-y-4">
-          <!-- Populated dynamically -->
-        </div>
+    <div id="productModal" class="modal sheet-hidden">
+      <div class="modal-backdrop" onclick="closeProductModal()"></div>
+      <div class="modal-panel">
+        <div class="sheet-handle"></div>
+        <div id="productModalContent" class="sheet-body"></div>
       </div>
     </div>
 
     <!-- ================= CART & CHECKOUT MODAL ================= -->
-    <div id="cartModal" class="sheet-hidden fixed inset-0 z-40 flex justify-center items-end pointer-events-none">
-      <div onclick="closeCartModal()" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs pointer-events-auto"></div>
-      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-white/10 max-h-[92vh] flex flex-col pointer-events-auto overflow-hidden">
-        <div class="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+    <div id="cartModal" class="modal sheet-hidden">
+      <div class="modal-backdrop" onclick="closeCartModal()"></div>
+      <div class="modal-panel">
+        <div class="sheet-header">
           <div>
-            <h3 class="font-display italic font-extrabold text-lg uppercase text-white">Корзина</h3>
-            <p class="text-xs text-muted">2RIDE • Бишкек</p>
+            <h3 class="sheet-title">Корзина</h3>
+            <p class="sheet-sub">2RIDE • Бишкек</p>
           </div>
-          <button onclick="closeCartModal()" class="p-2 rounded-xl bg-elevated text-muted hover:text-white" aria-label="Закрыть">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <button class="close-btn tap" onclick="closeCartModal()" aria-label="Закрыть">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
         </div>
-        <div id="cartModalBody" class="px-5 py-4 overflow-y-auto space-y-5 flex-1">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="cartModalBody" class="sheet-body"></div>
       </div>
     </div>
 
     <!-- ================= ORDER CONFIRMATION MODAL ================= -->
-    <div id="confirmModal" class="sheet-hidden fixed inset-0 z-50 flex justify-center items-end pointer-events-none">
-      <div onclick="closeConfirmModal()" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-xs pointer-events-auto"></div>
-      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-neon/40 max-h-[92vh] flex flex-col pointer-events-auto overflow-hidden">
-        <div id="confirmModalBody" class="px-5 py-6 overflow-y-auto space-y-4">
-          <!-- Populated dynamically -->
-        </div>
+    <div id="confirmModal" class="modal z50 sheet-hidden">
+      <div class="modal-backdrop" onclick="closeConfirmModal()"></div>
+      <div class="modal-panel">
+        <div id="confirmModalBody" class="sheet-body"></div>
       </div>
     </div>
 
-    <!-- ================= SYNC SETTINGS & HELP MODAL ================= -->
-    <div id="syncModal" class="sheet-hidden fixed inset-0 z-50 flex justify-center items-end pointer-events-none">
-      <div onclick="closeSyncModal()" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-xs pointer-events-auto"></div>
-      <div class="sheet-panel relative z-10 w-full max-w-[480px] bg-card rounded-t-3xl border-t border-white/15 max-h-[90vh] flex flex-col pointer-events-auto overflow-hidden">
-        <div class="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+    <!-- ================= HIDDEN ADMIN MODAL (5 TAPS ON LOGO) ================= -->
+    <div id="adminModal" class="modal z50 sheet-hidden">
+      <div class="modal-backdrop" onclick="closeAdminModal()"></div>
+      <div class="modal-panel">
+        <div class="sheet-header">
           <div>
-            <h3 class="font-display italic font-extrabold text-base uppercase text-white">Синхронизация с таблицей</h3>
-            <p class="text-xs text-muted">Google Sheets • Лист «Бот_Каталог»</p>
+            <h3 class="sheet-title">Настройки (v2.1)</h3>
+            <p class="sheet-sub">Синхронизация с Google Sheets • Бот_Каталог</p>
           </div>
-          <button onclick="closeSyncModal()" class="p-2 rounded-xl bg-elevated text-muted hover:text-white" aria-label="Закрыть">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <button class="close-btn tap" onclick="closeAdminModal()" aria-label="Закрыть">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
         </div>
+        <div class="sheet-body">
+          <div id="adminStatusBox" class="admin-box"></div>
 
-        <div class="px-5 py-4 overflow-y-auto space-y-4 text-xs text-gray-300">
-          <div class="bg-bg border border-white/10 rounded-2xl p-3.5 space-y-2">
-            <div class="font-bold text-white text-sm">Как подключить живые цены и фото:</div>
-            <ol class="list-decimal list-inside space-y-1.5 leading-relaxed text-gray-300">
-              <li>Открой свою Google-таблицу учёта 2RIDE.</li>
-              <li>Нажми <span class="text-white font-semibold">Файл → Поделиться → Опубликовать в интернете</span>.</li>
-              <li>Выбери лист <span class="text-neon font-semibold">«Бот_Каталог»</span> и формат <span class="text-neon font-semibold">CSV (.csv)</span>.</li>
-              <li>Нажми «Опубликовать», скопируй ссылку и вставь её ниже (или в константу <code class="text-neon">PUBLISHED_CSV_URL</code> в <code class="text-white">index.html</code>).</li>
-            </ol>
-            <p class="text-[11px] text-muted pt-1">
-              Фото из Google Диска (колонка H) автоматически преобразуются в прямые ссылки — главное, чтобы у папки с фото был доступ «Все, у кого есть ссылка».
-            </p>
+          <div>
+            <label class="section-label" for="customCsvInput">Своя CSV-ссылка (переопределение)</label>
+            <input id="customCsvInput" class="field-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
           </div>
 
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-white uppercase tracking-wider block">
-              Ссылка на опубликованный CSV (для теста)
-            </label>
-            <input
-              id="customCsvInput"
-              type="url"
-              placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
-              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-muted focus:outline-none focus:border-neon"
-            />
-            <div class="flex gap-2 pt-1">
-              <button onclick="saveCustomCsvUrl()" class="tap-scale flex-1 py-3 rounded-xl bg-neon text-black font-display italic font-extrabold uppercase text-xs">
-                Сохранить и загрузить
-              </button>
-              <button onclick="resetCustomCsvUrl()" class="tap-scale px-3.5 py-3 rounded-xl bg-elevated border border-white/10 text-muted hover:text-white font-semibold text-xs">
-                Сброс
-              </button>
-            </div>
+          <div class="row-2">
+            <button class="primary-btn tap" style="flex:1;" onclick="saveCustomCsvUrl()">Проверить и обновить</button>
+            <button class="secondary-btn tap" style="width:auto; padding:0 16px;" onclick="resetCustomCsvUrl()">Сброс</button>
           </div>
-
-          <div id="syncDebugInfo" class="text-[11px] text-muted bg-elevated/50 rounded-xl p-3 border border-white/5">
-            <!-- Populated dynamically -->
-          </div>
-
-          <button onclick="loadCatalog(true); closeSyncModal();" class="tap-scale w-full py-2.5 rounded-xl bg-elevated border border-white/10 text-white hover:border-neon/50 font-semibold text-xs">
-            Обновить каталог сейчас
-          </button>
         </div>
       </div>
     </div>
 
-    <!-- ================= TOAST NOTIFICATION ================= -->
-    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-      <div id="toastText" class="bg-elevated border border-neon/50 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl">
-        Готово!
-      </div>
+    <!-- ================= TOAST ================= -->
+    <div id="toast" class="toast">
+      <div id="toastText" class="toast-inner">Готово!</div>
     </div>
 
   </div>
 
-  <!-- ================= APPLICATION LOGIC ================= -->
   <script>
     // =========================================================================
-    // 6. FETCH LIVE CATALOG FROM GOOGLE SHEETS (WITH 5s TIMEOUT & FALLBACK)
+    // 1. CONFIGURATION & ENDPOINTS
     // =========================================================================
-    async function loadCatalog(isManual = false) {
-      if (isManual) triggerHaptic('light');
-      state.syncMode = 'loading';
-      renderSyncStatus();
-      document.getElementById('loadingGrid').classList.remove('hidden');
-      document.getElementById('productGrid').classList.add('hidden');
+    const DEFAULT_SHEET_CSV_URL =
+      "https://docs.google.com/spreadsheets/d/1a8VhjgGK-9x-HijVhx-phgDAdpbf3uERip07QX54gBY/gviz/tq?tqx=out:csv&sheet=" +
+      encodeURIComponent("Бот_Каталог");
 
-      const endpoint = getActiveCsvEndpoint();
-      const cacheBuster = endpoint.includes('?') ? `&_t=${Date.now()}` : `?_t=${Date.now()}`;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const ORDER_ENDPOINT =
+      "https://script.google.com/macros/s/AKfycbwHFWPcylRO__xKsVtmesoUlnQYHv12Ur2LMbRKeTO0mBJ31XOeU-5ACD2qe895Tr_Q/exec";
 
+    const STORAGE_CSV_KEY = "2ride_custom_csv_v21";
+    const COURIER_FEE = 200;
+    const FREE_DELIVERY_THRESHOLD = 5000;
+
+    // =========================================================================
+    // 2. BUILT-IN 18-ITEM MOTORCYCLE CATALOG (INSTANT RENDER <50ms)
+    // =========================================================================
+    const BUILTIN_CATALOG = [
+      {
+        sku: "2R-001",
+        name: "Держатель телефона на руль с виброгасителем",
+        category: "Аксессуары",
+        price: 1650,
+        stock: 6,
+        sizes: [],
+        imageUrl: "",
+        description: "Надёжное алюминиевое крепление с демпфером вибраций — бережёт камеру смартфона на городских ямах и трассе.",
+        badge: "ТОП"
+      },
+      {
+        sku: "2R-002",
+        name: "Мото USB-зарядка QC 3.0 + вольтметр (влагозащита)",
+        category: "Аксессуары",
+        price: 1200,
+        stock: 5,
+        sizes: [],
+        imageUrl: "",
+        description: "Быстрая зарядка USB + Type-C на руль с кнопкой питания и цифровым контролем напряжения аккумулятора.",
+        badge: "ХИТ"
+      },
+      {
+        sku: "2R-003",
+        name: "Моторыкзак жёсткий аэродинамический (карбон)",
+        category: "Сумки и рюкзаки",
+        price: 3400,
+        stock: 3,
+        sizes: [],
+        imageUrl: "",
+        description: "Влагостойкий жёсткий кофр-рюкзак, держит форму на скорости, помещается ноутбук 15\" и базовый инструмент.",
+        badge: "ТОП"
+      },
+      {
+        sku: "2R-004",
+        name: "Сумка на бедро водонепроницаемая 2RIDE",
+        category: "Сумки и рюкзаки",
+        price: 1350,
+        stock: 7,
+        sizes: [],
+        imageUrl: "",
+        description: "Удобная набедренная мотосумка для документов, телефона, ключей и пауэрбанка. Регулируемые ремни.",
+        badge: "ХИТ"
+      },
+      {
+        sku: "2R-005",
+        name: "Шлем интеграл городской (матовый чёрный)",
+        category: "Шлемы",
+        price: 4900,
+        stock: 4,
+        sizes: ["M", "L", "XL"],
+        imageUrl: "",
+        description: "Лёгкий городской интеграл с вентиляцией, съёмной подкладкой и прозрачным антицарапным визором.",
+        badge: "ХИТ"
+      },
+      {
+        sku: "2R-006",
+        name: "Шлем эндуро / кросс с козырьком",
+        category: "Шлемы",
+        price: 5400,
+        stock: 2,
+        sizes: ["M", "L", "XL"],
+        imageUrl: "",
+        description: "Агрессивный эндуро-шлем с развитой вентиляцией и широким обзором под любые кроссовые очки.",
+        badge: "НОВИНКА"
+      },
+      {
+        sku: "2R-007",
+        name: "Мотоперчатки летние с защитой костяшек (карбон)",
+        category: "Экипировка",
+        price: 1450,
+        stock: 8,
+        sizes: ["M", "L", "XL"],
+        imageUrl: "",
+        description: "Продуваемые перчатки с жёсткой защитой костяшек и сенсорными вставками на пальцах для смартфона.",
+        badge: "ТОП"
+      },
+      {
+        sku: "2R-008",
+        name: "Эндуро-джерси дышащая (быстросохнущая)",
+        category: "Эндуро",
+        price: 1950,
+        stock: 5,
+        sizes: ["M", "L", "XL"],
+        imageUrl: "",
+        description: "Свободный крой под черепаху, плотная износостойкая ткань, отлично отводит влагу в горах.",
+        badge: ""
+      },
+      {
+        sku: "2R-009",
+        name: "Защита тела «Черепаха» полная (спина, грудь, локти)",
+        category: "Эндуро",
+        price: 4200,
+        stock: 3,
+        sizes: ["M", "L", "XL"],
+        imageUrl: "",
+        description: "Полная защита верхней части тела на дышащей сетке с поясным ремнём и регулировкой по фигуре.",
+        badge: "ТОП"
+      },
+      {
+        sku: "2R-010",
+        name: "Очки эндуро с двойной линзой (антифог)",
+        category: "Эндуро",
+        price: 1500,
+        stock: 6,
+        sizes: [],
+        imageUrl: "",
+        description: "Широкий угол обзора, мягкий трёхслойный поролон и силиконовая полоса на ремешке — не сползают со шлема.",
+        badge: ""
+      },
+      {
+        sku: "2R-011",
+        name: "LAVR MOTO Смазка цепи внедорожная / дорожная 400 мл",
+        category: "Химия LAVR",
+        price: 650,
+        stock: 12,
+        sizes: [],
+        imageUrl: "",
+        description: "Липкая синтетическая смазка цепи, устойчива к вымыванию водой и пыли. Не разлетается по ободу.",
+        badge: "LAVR"
+      },
+      {
+        sku: "2R-012",
+        name: "LAVR MOTO Очиститель цепи 400 мл",
+        category: "Химия LAVR",
+        price: 550,
+        stock: 10,
+        sizes: [],
+        imageUrl: "",
+        description: "Быстро смывает старую смазку, грязь и песок. Безопасен для сальников O-ring, X-ring и Z-ring.",
+        badge: "LAVR"
+      },
+      {
+        sku: "2R-013",
+        name: "LAVR MOTO Очиститель шлема и визора 120 мл",
+        category: "Химия LAVR",
+        price: 420,
+        stock: 9,
+        sizes: [],
+        imageUrl: "",
+        description: "Убирает следы насекомых и дорожную плёнку без разводов. Компактный флакон помещается в карман куртки.",
+        badge: "LAVR"
+      },
+      {
+        sku: "2R-014",
+        name: "Сетка-паук багажная (6 крючков, усиленная)",
+        category: "Аксессуары",
+        price: 380,
+        stock: 14,
+        sizes: [],
+        imageUrl: "",
+        description: "Незаменимая вещь в дороге: за 10 секунд фиксирует второй шлем, рюкзак или пакет на пассажирском сиденье.",
+        badge: "ХИТ"
+      },
+      {
+        sku: "2R-015",
+        name: "Балаклава-подшлемник летняя (охлаждающая)",
+        category: "Экипировка",
+        price: 350,
+        stock: 15,
+        sizes: [],
+        imageUrl: "",
+        description: "Тонкий эластичный материал, плоские швы. Сохраняет подкладку шлема чистой и защищает от ветра.",
+        badge: ""
+      },
+      {
+        sku: "2R-016",
+        name: "Замок на тормозной диск с сиреной 110 дБ",
+        category: "Аксессуары",
+        price: 1550,
+        stock: 4,
+        sizes: [],
+        imageUrl: "",
+        description: "Металлический корпус, встроенный датчик удара и наклона. В комплекте 2 ключа и яркий трос-напоминалка.",
+        badge: "ТОП"
+      },
+      {
+        sku: "2R-017",
+        name: "Чехол на мотоцикл водонепроницаемый (XL / XXL)",
+        category: "Аксессуары",
+        price: 1750,
+        stock: 5,
+        sizes: ["XL", "XXL"],
+        imageUrl: "",
+        description: "Защита от дождя, солнца и пыли. Резинка по низу, защёлка от ветра и отверстия под замок на колесо.",
+        badge: ""
+      },
+      {
+        sku: "2R-018",
+        name: "Щётка для чистки цепи трёхсторонняя",
+        category: "Химия LAVR",
+        price: 320,
+        stock: 11,
+        sizes: [],
+        imageUrl: "",
+        description: "Жёсткая нейлоновая щетина очищает цепь сразу с трёх сторон, длинный ворс на торце — для звёзд.",
+        badge: ""
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE & TELEGRAM WEBAPP GUARD
+    // =========================================================================
+    const state = {
+      products: BUILTIN_CATALOG.slice(),
+      activeCategory: "Все",
+      searchQuery: "",
+      cart: [],
+      delivery: "courier", // 'courier' | 'pickup'
+      payment: "MBank / QR",
+      name: "",
+      phone: "",
+      address: "",
+      comment: "",
+      modalSku: null,
+      modalSize: null,
+      modalQty: 1,
+      isSubmitting: false,
+      lastOrderText: "",
+      syncStatus: "Встроенный каталог",
+      lastError: "",
+      lastSyncTime: null
+    };
+
+    function getTg() {
       try {
-        const res = await fetch(endpoint + cacheBuster, {
-          mode: 'cors',
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
+        return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      } catch (_) {
+        return null;
+      }
+    }
 
-        if (!res.ok) {
-          throw new Error(`Ошибка сервера HTTP ${res.status}`);
+    function initTelegram() {
+      const tg = getTg();
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#141414");
+        if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#141414");
+        const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (u && !state.name) {
+          state.name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
         }
-        const csvText = await res.text();
-        const trimmed = csvText.trim();
+      } catch (_) {}
+    }
 
-        // Detect HTML login/permission page instead of CSV
-        if (trimmed.startsWith('<') || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
-          throw new Error('Таблица закрыта (получен HTML вместо CSV)');
+    function haptic(style) {
+      const tg = getTg();
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (style === "success" || style === "error") {
+            tg.HapticFeedback.notificationOccurred(style);
+          } else {
+            tg.HapticFeedback.impactOccurred(style || "light");
+          }
         }
+      } catch (_) {}
+    }
 
-        const rows = parseCSV(csvText);
-        const parsed = mapSheetRowsToProducts(rows);
-
-        if (parsed.length === 0) {
-          throw new Error('В листе «Бот_Каталог» не найдено активных товаров (колонка G = «ДА»)');
-        }
-
-        state.products = parsed;
-        state.syncMode = 'live';
-        state.lastSyncTime = new Date();
-        state.lastError = '';
-
-        if (isManual) showToast(`Обновлено: ${parsed.length} товаров`);
-      } catch (err) {
-        clearTimeout(timeoutId);
-        console.warn('Google Sheets live sync failed, using fallback:', err);
-        state.products = FALLBACK_CATALOG.slice();
-        state.syncMode = 'demo';
-
-        if (err && err.name === 'AbortError') {
-          state.lastError = 'Таймаут 5 сек (Google Sheets не ответил вовремя)';
-        } else if (err && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
-          state.lastError = 'Ошибка сети/CORS (проверьте доступ к таблице)';
-        } else {
-          state.lastError = (err && err.message) ? err.message : 'Ошибка сети/CORS';
-        }
-
-        if (isManual) showToast('Загружен встроенный каталог (Демо)');
-      } finally {
-        // Always ensure categories & product grid are rendered and skeleton is hidden
-        if (!state.products || state.products.length === 0) {
-          state.products = FALLBACK_CATALOG.slice();
-        }
-        const cats = getUniqueCategories();
-        if (!cats.includes(state.activeCategory)) {
-          state.activeCategory = 'Все';
-        }
-
-        document.getElementById('loadingGrid').classList.add('hidden');
-        document.getElementById('productGrid').classList.remove('hidden');
-
-        renderSyncStatus();
-        renderCategories();
-        updateUI();
+    // =========================================================================
+    // 4. SECRET ADMIN TRIGGER (5 RAPID TAPS ON LOGO WITHIN 2 SECONDS)
+    // =========================================================================
+    let _logoTaps = [];
+    function handleLogoTap() {
+      const now = Date.now();
+      _logoTaps = _logoTaps.filter((t) => now - t < 2000);
+      _logoTaps.push(now);
+      if (_logoTaps.length >= 5) {
+        _logoTaps = [];
+        openAdminModal();
       }
     }
 
     // =========================================================================
-    // 7. HELPERS: FORMATTING, CATEGORIES, CART & ESCAPING
+    // 5. CSV PARSING & GOOGLE DRIVE IMAGE CONVERSION
     // =========================================================================
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function getActiveCsvUrl() {
+      try {
+        const custom = localStorage.getItem(STORAGE_CSV_KEY);
+        if (custom && custom.trim()) return custom.trim();
+      } catch (_) {}
+      return DEFAULT_SHEET_CSV_URL;
     }
 
-    function formatPrice(amount) {
-      const num = Number(amount) || 0;
-      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сом';
+    function normalizeImageUrl(rawUrl) {
+      if (!rawUrl) return "";
+      const url = String(rawUrl).trim();
+      if (!url) return "";
+
+      // Google Drive /file/d/ID/view
+      let match = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://lh3.googleusercontent.com/d/${match[1]}`;
+      }
+      // Google Drive open?id=ID or uc?id=ID
+      match = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://lh3.googleusercontent.com/d/${match[1]}`;
+      }
+      return url;
+    }
+
+    function parseRFC4180CSV(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function mapSheetRows(rows) {
+      if (!rows || rows.length < 2) return [];
+      const items = [];
+
+      // Column mapping:
+      // 0=sku, 1=name, 2=category, 3=price, 4=stock, 5=status,
+      // 6=active (filter "ДА"), 7=image_url, 9=sizes, 10=description, 11=badge
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.length < 7) continue;
+
+        const active = String(r[6] || "").trim().toUpperCase();
+        if (active !== "ДА" && active !== "YES" && active !== "TRUE" && active !== "1") {
+          continue;
+        }
+
+        const sku = String(r[0] || `2R-${i}`).trim();
+        const name = String(r[1] || "").trim();
+        if (!name) continue;
+
+        const category = String(r[2] || "Другое").trim();
+        const priceNum = parseInt(String(r[3] || "0").replace(/[^\d]/g, ""), 10) || 0;
+        const stockNum = parseInt(String(r[4] || "0").replace(/[^\d-]/g, ""), 10);
+        const stock = Number.isNaN(stockNum) ? 0 : stockNum;
+        const imageUrl = normalizeImageUrl(r[7] || "");
+        const sizesRaw = String(r[9] || "").trim();
+        const sizes = sizesRaw
+          ? sizesRaw
+              .split(/[,;/|]+/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [];
+        const description = String(r[10] || "Проверено райдерами 2RIDE. В наличии в Бишкеке.").trim();
+        const badge = String(r[11] || "").trim();
+
+        items.push({
+          sku,
+          name,
+          category,
+          price: priceNum,
+          stock,
+          sizes,
+          imageUrl,
+          description,
+          badge
+        });
+      }
+      return items;
+    }
+
+    // =========================================================================
+    // 6. BACKGROUND LIVE SYNC (STRICT 4-SECOND TIMEOUT, NEVER BLOCKS UI)
+    // =========================================================================
+    async function syncLiveCatalog(isManual) {
+      const endpoint = getActiveCsvUrl();
+      const sep = endpoint.includes("?") ? "&" : "?";
+      const url = `${endpoint}${sep}_t=${Date.now()}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const text = await res.text();
+        const trimmed = text.trim();
+        if (trimmed.startsWith("<") || trimmed.startsWith("<!DOCTYPE")) {
+          throw new Error("Получен HTML вместо CSV (проверьте публичный доступ к таблице)");
+        }
+
+        const rows = parseRFC4180CSV(text);
+        const parsed = mapSheetRows(rows);
+        if (parsed.length === 0) {
+          throw new Error("В листе «Бот_Каталог» нет активных строк (колонка G = «ДА»)");
+        }
+
+        state.products = parsed;
+        state.syncStatus = `Live (${parsed.length} поз.)`;
+        state.lastError = "";
+        state.lastSyncTime = new Date();
+
+        const cats = getUniqueCategories();
+        if (!cats.includes(state.activeCategory)) {
+          state.activeCategory = "Все";
+        }
+        renderCategories();
+        updateUI();
+        renderAdminStatus();
+
+        if (isManual) showToast(`Live-каталог обновлён (${parsed.length})`);
+      } catch (err) {
+        clearTimeout(timer);
+        state.syncStatus = "Встроенный каталог";
+        if (err && err.name === "AbortError") {
+          state.lastError = "Таймаут 4 сек (Google Sheets не ответил)";
+        } else {
+          state.lastError = err && err.message ? err.message : "Ошибка сети / CORS";
+        }
+        renderAdminStatus();
+        if (isManual) showToast("Ошибка синхронизации (оставлен встроенный)");
+      }
+    }
+
+    // =========================================================================
+    // 7. HELPERS
+    // =========================================================================
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatPrice(num) {
+      const n = Number(num) || 0;
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " сом";
     }
 
     function getUniqueCategories() {
-      const set = new Set(['Все']);
+      const set = new Set(["Все"]);
       state.products.forEach((p) => {
         if (p.category) set.add(p.category);
       });
       return Array.from(set);
     }
 
-    function getCartItemKey(sku, size) {
-      return `${sku}__${size || 'NOSIZE'}`;
+    function cartKey(sku, size) {
+      return `${sku}__${size || "NOSIZE"}`;
     }
 
     function getProductCartQty(sku) {
       return state.cart
-        .filter((item) => item.sku === sku)
-        .reduce((sum, item) => sum + item.qty, 0);
+        .filter((i) => i.sku === sku)
+        .reduce((sum, i) => sum + i.qty, 0);
     }
 
     function getCartTotals() {
       let itemsCount = 0;
       let subtotal = 0;
-
       state.cart.forEach((item) => {
         const prod = state.products.find((p) => p.sku === item.sku);
         if (prod) {
@@ -472,7 +1916,7 @@
       });
 
       const deliveryCost =
-        state.delivery === 'pickup' || subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD
+        state.delivery === "pickup" || subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD
           ? 0
           : COURIER_FEE;
 
@@ -481,116 +1925,162 @@
         subtotal,
         deliveryCost,
         total: subtotal + deliveryCost,
-        freeDeliveryLeft: Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal),
+        freeDeliveryLeft: Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal)
       };
     }
 
     let _toastTimer = null;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      const toastText = document.getElementById('toastText');
-      if (!toast || !toastText) return;
-      toastText.textContent = message;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      const txt = document.getElementById("toastText");
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.add("show");
       clearTimeout(_toastTimer);
-      _toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2200);
+      _toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    // =========================================================================
-    // 8. PRODUCT VISUAL / CARBON PLACEHOLDER RENDERER
-    // =========================================================================
-    function renderProductVisual(product, aspectClass = 'aspect-square') {
-      const placeholderHtml = `
-        <div class="w-full h-full carbon-bg flex flex-col items-center justify-center p-3 text-center select-none">
-          <div class="font-display italic font-black text-lg leading-none tracking-tight opacity-80">
-            <span class="text-neon">2</span><span class="text-white">RIDE</span>
-          </div>
-          <div class="text-[9px] uppercase tracking-widest text-muted mt-1 line-clamp-1">${escapeHtml(product.category)}</div>
+    function renderVisual(product, extraClass) {
+      const cls = extraClass ? `visual-box ${extraClass}` : "visual-box";
+      const fallback = `
+        <div class="carbon-fallback">
+          <div class="carbon-logo"><span class="accent">2</span>RIDE</div>
+          <div class="carbon-cat">${esc(product.category)}</div>
         </div>
       `;
 
       if (product.imageUrl) {
         return `
-          <div class="${aspectClass} w-full rounded-xl overflow-hidden bg-elevated border border-white/5 relative">
+          <div class="${cls}">
             <img
-              src="${escapeHtml(product.imageUrl)}"
-              alt="${escapeHtml(product.name)}"
+              src="${esc(product.imageUrl)}"
+              alt="${esc(product.name)}"
               loading="lazy"
-              class="w-full h-full object-cover"
               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
             />
-            <div class="hidden w-full h-full">${placeholderHtml}</div>
+            <div class="hidden" style="width:100%;height:100%;">${fallback}</div>
           </div>
         `;
       }
-
-      return `
-        <div class="${aspectClass} w-full rounded-xl overflow-hidden bg-elevated border border-white/5 relative">
-          ${placeholderHtml}
-        </div>
-      `;
+      return `<div class="${cls}">${fallback}</div>`;
     }
 
     // =========================================================================
-    // 9. SYNC STATUS BAR & SETTINGS MODAL (HIDDEN ADMIN ACCESS)
+    // 8. RENDER CATEGORIES & PRODUCTS
     // =========================================================================
-    function renderSyncStatus() {
-      // Status bar is hidden from customers in production; sync status is visible in the secret admin modal
-      const debug = document.getElementById('syncDebugInfo');
-      if (debug && !document.getElementById('syncModal').classList.contains('sheet-hidden')) {
-        debug.innerHTML = `
-          <div><strong>Статус:</strong> ${state.syncMode === 'live' ? 'Подключено (Live)' : state.syncMode === 'loading' ? 'Загрузка...' : 'Демо-режим'}</div>
-          <div class="truncate"><strong>Источник:</strong> ${escapeHtml(getActiveCsvEndpoint())}</div>
-          ${state.lastError ? `<div class="text-amber-300 mt-1"><strong>Причина:</strong> ${escapeHtml(state.lastError)}</div>` : ''}
-        `;
+    function renderCategories() {
+      const container = document.getElementById("categoryPills");
+      const cats = getUniqueCategories();
+      container.innerHTML = cats
+        .map((cat) => {
+          const active = state.activeCategory === cat ? " active" : "";
+          return `<button class="cat-pill tap${active}" onclick="selectCategory('${esc(cat)}')">${esc(cat)}</button>`;
+        })
+        .join("");
+    }
+
+    function selectCategory(cat) {
+      haptic("light");
+      state.activeCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyState");
+      const title = document.getElementById("catalogTitle");
+      const count = document.getElementById("catalogCount");
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.products.filter((item) => {
+        const matchCat = state.activeCategory === "Все" || item.category === state.activeCategory;
+        const matchQ =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.sku.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      title.textContent = state.activeCategory === "Все" ? "Все товары" : state.activeCategory;
+      count.textContent = `${filtered.length} поз.`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
       }
-    }
 
-    function openSyncModal() {
-      triggerHaptic('light');
-      const input = document.getElementById('customCsvInput');
-      input.value = localStorage.getItem(STORAGE_CSV_KEY) || PUBLISHED_CSV_URL || '';
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered
+        .map((item) => {
+          const qty = getProductCartQty(item.sku);
+          const isPreorder = item.stock <= 0;
+          const key = cartKey(item.sku, null);
 
-      const debug = document.getElementById('syncDebugInfo');
-      debug.innerHTML = `
-        <div><strong>Статус:</strong> ${state.syncMode === 'live' ? 'Подключено (Live)' : 'Демо-режим'}</div>
-        <div class="truncate"><strong>Источник:</strong> ${escapeHtml(getActiveCsvEndpoint())}</div>
-        ${state.lastError ? `<div class="text-amber-300 mt-1"><strong>Причина:</strong> ${escapeHtml(state.lastError)}</div>` : ''}
-      `;
-      document.getElementById('syncModal').classList.remove('sheet-hidden');
-    }
+          let actionHtml = "";
+          if (qty > 0 && item.sizes.length === 0) {
+            actionHtml = `
+              <div class="qty-stepper" onclick="event.stopPropagation()">
+                <button class="qty-btn tap" onclick="changeCartQty('${key}', -1)">−</button>
+                <span class="qty-val">${qty}</span>
+                <button class="qty-btn plus tap" onclick="changeCartQty('${key}', 1)">+</button>
+              </div>
+            `;
+          } else {
+            const btnCls = qty > 0 ? " in-cart" : isPreorder ? " preorder" : "";
+            const label =
+              qty > 0
+                ? `В корзине (${qty}) +`
+                : item.sizes.length > 0
+                ? isPreorder
+                  ? "Под заказ (размер)"
+                  : "Выбрать размер"
+                : isPreorder
+                ? "Под заказ"
+                : "+ В корзину";
 
-    function closeSyncModal() {
-      document.getElementById('syncModal').classList.add('sheet-hidden');
-    }
+            actionHtml = `
+              <button class="card-btn tap${btnCls}" onclick="event.stopPropagation(); addToCart('${esc(item.sku)}')">
+                ${label}
+              </button>
+            `;
+          }
 
-    function saveCustomCsvUrl() {
-      const val = document.getElementById('customCsvInput').value.trim();
-      if (val) {
-        localStorage.setItem(STORAGE_CSV_KEY, val);
-      } else {
-        localStorage.removeItem(STORAGE_CSV_KEY);
-      }
-      closeSyncModal();
-      loadCatalog(true);
-    }
+          return `
+            <article class="product-card" onclick="openProductModal('${esc(item.sku)}')">
+              <div>
+                <div style="position:relative;">
+                  ${renderVisual(item, "")}
+                  ${item.badge ? `<span class="badge-promo">${esc(item.badge)}</span>` : ""}
+                  <span class="badge-stock ${isPreorder ? "preorder" : "in-stock"}">
+                    ${isPreorder ? "Под заказ" : `В наличии: ${item.stock} шт.`}
+                  </span>
+                </div>
+                <div class="card-cat">${esc(item.category)}</div>
+                <h3 class="card-name">${esc(item.name)}</h3>
+              </div>
 
-    function resetCustomCsvUrl() {
-      localStorage.removeItem(STORAGE_CSV_KEY);
-      document.getElementById('customCsvInput').value = PUBLISHED_CSV_URL || '';
-      closeSyncModal();
-      loadCatalog(true);
+              <div class="card-footer">
+                <div class="card-price-row">
+                  <span class="card-price">${formatPrice(item.price)}</span>
+                  ${item.sizes.length > 0 ? `<span class="card-sizes-tag">${esc(item.sizes.join("/"))}</span>` : ""}
+                </div>
+                ${actionHtml}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
     }
 
     // =========================================================================
-    // 10. CART ACTIONS
+    // 9. CART ACTIONS
     // =========================================================================
-    function addToCart(sku, size = null, qtyToAdd = 1) {
-      triggerHaptic('light');
+    function addToCart(sku, size, qtyToAdd) {
+      haptic("light");
       const product = state.products.find((p) => p.sku === sku);
       if (!product) return;
 
@@ -599,21 +2089,22 @@
         return;
       }
 
-      const key = getCartItemKey(sku, size);
-      const existing = state.cart.find((item) => item.key === key);
+      const key = cartKey(sku, size || null);
+      const existing = state.cart.find((i) => i.key === key);
+      const addQty = qtyToAdd || 1;
       if (existing) {
-        existing.qty += qtyToAdd;
+        existing.qty += addQty;
       } else {
-        state.cart.push({ key, sku, size, qty: qtyToAdd });
+        state.cart.push({ key, sku, size: size || null, qty: addQty });
       }
 
       updateUI();
-      showToast(size ? `Добавлено (${size})` : 'Добавлено в корзину');
+      showToast(size ? `Добавлено (${size})` : "Добавлено в корзину");
     }
 
     function changeCartQty(key, delta) {
-      triggerHaptic('light');
-      const idx = state.cart.findIndex((item) => item.key === key);
+      haptic("light");
+      const idx = state.cart.findIndex((i) => i.key === key);
       if (idx === -1) return;
 
       state.cart[idx].qty += delta;
@@ -622,291 +2113,45 @@
       }
 
       updateUI();
-      if (!document.getElementById('cartModal').classList.contains('sheet-hidden')) {
+      if (!document.getElementById("cartModal").classList.contains("sheet-hidden")) {
         renderCartModal();
       }
     }
 
     function removeFromCart(key) {
-      triggerHaptic('medium');
-      state.cart = state.cart.filter((item) => item.key !== key);
+      haptic("medium");
+      state.cart = state.cart.filter((i) => i.key !== key);
       updateUI();
       renderCartModal();
     }
 
     // =========================================================================
-    // 11. RENDER CATEGORIES & PRODUCTS
-    // =========================================================================
-    function renderCategories() {
-      const container = document.getElementById('categoryPills');
-      const cats = getUniqueCategories();
-      container.innerHTML = cats
-        .map((cat) => {
-          const isActive = state.activeCategory === cat;
-          return `
-            <button
-              onclick="selectCategory('${escapeHtml(cat)}')"
-              class="tap-scale shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
-                isActive
-                  ? 'bg-neon text-black border-neon shadow-sm shadow-neon/20'
-                  : 'bg-card text-muted border-white/10 hover:text-white'
-              }"
-            >
-              ${escapeHtml(cat)}
-            </button>
-          `;
-        })
-        .join('');
-    }
-
-    function selectCategory(cat) {
-      triggerHaptic('light');
-      state.activeCategory = cat;
-      renderCategories();
-      renderProducts();
-    }
-
-    function renderProducts() {
-      const grid = document.getElementById('productGrid');
-      const emptyState = document.getElementById('emptyState');
-      const titleEl = document.getElementById('catalogTitle');
-      const countEl = document.getElementById('catalogCount');
-
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.products.filter((item) => {
-        const matchCat = state.activeCategory === 'Все' || item.category === state.activeCategory;
-        const matchSearch =
-          !q ||
-          item.name.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.sku.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q);
-        return matchCat && matchSearch;
-      });
-
-      titleEl.textContent = state.activeCategory === 'Все' ? 'Все товары' : state.activeCategory;
-      countEl.textContent = `${filtered.length} поз.`;
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-      grid.innerHTML = filtered
-        .map((item) => {
-          const qtyInCart = getProductCartQty(item.sku);
-          const isPreorder = item.stock <= 0;
-          const singleKey = getCartItemKey(item.sku, null);
-
-          let actionHtml = '';
-          if (qtyInCart > 0 && item.sizes.length === 0) {
-            actionHtml = `
-              <div class="flex items-center justify-between bg-elevated rounded-xl p-1 border border-neon/40">
-                <button onclick="event.stopPropagation(); changeCartQty('${singleKey}', -1)" class="tap-scale w-7 h-7 rounded-lg bg-card text-white font-bold flex items-center justify-center">−</button>
-                <span class="text-xs font-bold text-neon">${qtyInCart}</span>
-                <button onclick="event.stopPropagation(); changeCartQty('${singleKey}', 1)" class="tap-scale w-7 h-7 rounded-lg bg-neon text-black font-bold flex items-center justify-center">+</button>
-              </div>
-            `;
-          } else {
-            const btnLabel =
-              qtyInCart > 0
-                ? `В корзине (${qtyInCart}) +`
-                : item.sizes.length > 0
-                ? isPreorder
-                  ? 'Под заказ (размер)'
-                  : 'Выбрать размер'
-                : isPreorder
-                ? 'Под заказ'
-                : '+ В корзину';
-
-            actionHtml = `
-              <button
-                onclick="event.stopPropagation(); addToCart('${item.sku}')"
-                class="tap-scale w-full py-2 rounded-xl text-xs font-bold transition-colors ${
-                  qtyInCart > 0
-                    ? 'bg-elevated text-neon border border-neon/50'
-                    : isPreorder
-                    ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
-                    : 'bg-elevated hover:bg-neon hover:text-black text-white border border-white/10'
-                }"
-              >
-                ${btnLabel}
-              </button>
-            `;
-          }
-
-          return `
-            <article
-              onclick="openProductModal('${item.sku}')"
-              class="bg-card border border-white/10 rounded-2xl p-2.5 flex flex-col justify-between cursor-pointer hover:border-white/20 transition-colors"
-            >
-              <div>
-                <div class="relative mb-2.5">
-                  ${renderProductVisual(item, 'aspect-square')}
-
-                  <!-- Promo Badge (Top-Left) -->
-                  ${
-                    item.badge
-                      ? `<span class="absolute top-2 left-2 z-20 text-[9px] font-display italic font-black uppercase px-2 py-0.5 rounded-md bg-neon text-black shadow">${escapeHtml(item.badge)}</span>`
-                      : ''
-                  }
-
-                  <!-- Stock Badge (Bottom-Left) -->
-                  <span class="absolute bottom-2 left-2 z-20 text-[10px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-sm ${
-                    isPreorder
-                      ? 'bg-amber-500/85 text-black'
-                      : 'bg-black/75 text-neon border border-neon/25'
-                  }">
-                    ${isPreorder ? 'Под заказ' : `В наличии: ${item.stock} шт.`}
-                  </span>
-                </div>
-
-                <div class="text-[10px] text-muted font-medium uppercase tracking-wider mb-0.5 truncate">
-                  ${escapeHtml(item.category)}
-                </div>
-                <h3 class="text-xs font-semibold text-white leading-snug line-clamp-2 min-h-[2.2rem]">
-                  ${escapeHtml(item.name)}
-                </h3>
-              </div>
-
-              <div class="mt-2.5 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="font-display font-extrabold text-sm text-neon">${formatPrice(item.price)}</span>
-                  ${
-                    item.sizes.length > 0
-                      ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-elevated text-muted border border-white/10">${escapeHtml(item.sizes.join('/'))}</span>`
-                      : ''
-                  }
-                </div>
-                ${actionHtml}
-              </div>
-            </article>
-          `;
-        })
-        .join('');
-    }
-
-    // =========================================================================
-    // 12. PRODUCT DETAIL MODAL
+    // 10. PRODUCT DETAIL MODAL
     // =========================================================================
     function openProductModal(sku) {
-      triggerHaptic('light');
+      haptic("light");
       const product = state.products.find((p) => p.sku === sku);
       if (!product) return;
 
       state.modalSku = sku;
       state.modalSize = product.sizes.length > 0 ? product.sizes[0] : null;
       state.modalQty = 1;
-
       renderProductModal();
-      document.getElementById('productModal').classList.remove('sheet-hidden');
+      document.getElementById("productModal").classList.remove("sheet-hidden");
     }
 
-    function renderProductModal() {
-      const product = state.products.find((p) => p.sku === state.modalSku);
-      if (!product) return;
-
-      const isPreorder = product.stock <= 0;
-      const content = document.getElementById('productModalContent');
-
-      const sizePickerHtml =
-        product.sizes.length > 0
-          ? `
-            <div class="space-y-2">
-              <div class="flex justify-between items-center">
-                <span class="text-xs font-semibold text-white uppercase tracking-wider">Выберите размер</span>
-                <span class="text-[11px] text-muted">Примерка в Бишкеке</span>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                ${product.sizes
-                  .map((sz) => {
-                    const active = state.modalSize === sz;
-                    return `
-                      <button
-                        onclick="selectModalSize('${escapeHtml(sz)}')"
-                        class="tap-scale min-w-[56px] flex-1 py-2.5 px-3 rounded-xl font-bold text-sm border transition-all ${
-                          active
-                            ? 'bg-neon text-black border-neon'
-                            : 'bg-elevated text-white border-white/10 hover:border-white/30'
-                        }"
-                      >
-                        ${escapeHtml(sz)}
-                      </button>
-                    `;
-                  })
-                  .join('')}
-              </div>
-            </div>
-          `
-          : '';
-
-      content.innerHTML = `
-        <div class="relative">
-          ${renderProductVisual(product, 'aspect-[4/3]')}
-          ${
-            product.badge
-              ? `<span class="absolute top-3 left-3 z-20 text-xs font-display italic font-black uppercase px-2.5 py-1 rounded-lg bg-neon text-black shadow">${escapeHtml(product.badge)}</span>`
-              : ''
-          }
-          <span class="absolute bottom-3 left-3 z-20 text-xs font-semibold px-2.5 py-1 rounded-lg backdrop-blur-sm ${
-            isPreorder
-              ? 'bg-amber-500/90 text-black'
-              : 'bg-black/80 text-neon border border-neon/30'
-          }">
-            ${isPreorder ? 'Под заказ' : `В наличии: ${product.stock} шт.`}
-          </span>
-          <button onclick="closeProductModal()" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-black/70 text-white hover:bg-black" aria-label="Закрыть">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-
-        <div>
-          <div class="text-xs text-muted uppercase tracking-wider font-medium">${escapeHtml(product.category)} • ${escapeHtml(product.sku)}</div>
-          <h3 class="text-lg font-bold text-white leading-snug mt-1">${escapeHtml(product.name)}</h3>
-          <div class="font-display font-black text-2xl text-neon mt-2">${formatPrice(product.price)}</div>
-        </div>
-
-        <p class="text-sm text-gray-300 leading-relaxed bg-elevated/60 p-3.5 rounded-xl border border-white/5">
-          ${escapeHtml(product.description)}
-        </p>
-
-        ${sizePickerHtml}
-
-        <!-- Quantity Picker + CTA -->
-        <div class="flex items-center gap-3 pt-1">
-          <div class="flex items-center gap-2 bg-elevated rounded-2xl p-1.5 border border-white/10 shrink-0">
-            <button onclick="changeModalQty(-1)" class="tap-scale w-9 h-9 rounded-xl bg-card text-white font-bold text-base flex items-center justify-center">−</button>
-            <span class="w-6 text-center font-bold text-sm text-white">${state.modalQty}</span>
-            <button onclick="changeModalQty(1)" class="tap-scale w-9 h-9 rounded-xl bg-card text-white font-bold text-base flex items-center justify-center">+</button>
-          </div>
-
-          <button
-            onclick="confirmAddFromModal()"
-            class="tap-scale flex-1 py-3.5 px-4 rounded-2xl font-display italic font-extrabold uppercase text-xs tracking-wide shadow-lg ${
-              isPreorder
-                ? 'bg-amber-400 text-black shadow-amber-400/20'
-                : 'bg-neon text-black shadow-neon/20'
-            }"
-          >
-            ${isPreorder ? 'Под заказ' : 'В корзину'} • ${formatPrice(product.price * state.modalQty)}
-          </button>
-        </div>
-      `;
+    function closeProductModal() {
+      document.getElementById("productModal").classList.add("sheet-hidden");
     }
 
-    function selectModalSize(size) {
-      triggerHaptic('light');
-      state.modalSize = size;
+    function selectModalSize(sz) {
+      haptic("light");
+      state.modalSize = sz;
       renderProductModal();
     }
 
     function changeModalQty(delta) {
-      triggerHaptic('light');
+      haptic("light");
       state.modalQty = Math.max(1, state.modalQty + delta);
       renderProductModal();
     }
@@ -916,51 +2161,107 @@
       closeProductModal();
     }
 
-    function closeProductModal() {
-      document.getElementById('productModal').classList.add('sheet-hidden');
+    function renderProductModal() {
+      const product = state.products.find((p) => p.sku === state.modalSku);
+      if (!product) return;
+
+      const isPreorder = product.stock <= 0;
+      const sizesHtml =
+        product.sizes.length > 0
+          ? `
+            <div>
+              <span class="section-label">Выберите размер</span>
+              <div class="size-grid">
+                ${product.sizes
+                  .map((sz) => {
+                    const active = state.modalSize === sz ? " active" : "";
+                    return `<button class="size-btn tap${active}" onclick="selectModalSize('${esc(sz)}')">${esc(sz)}</button>`;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `
+          : "";
+
+      document.getElementById("productModalContent").innerHTML = `
+        <div style="position:relative;">
+          ${renderVisual(product, "wide")}
+          ${product.badge ? `<span class="badge-promo">${esc(product.badge)}</span>` : ""}
+          <span class="badge-stock ${isPreorder ? "preorder" : "in-stock"}">
+            ${isPreorder ? "Под заказ" : `В наличии: ${product.stock} шт.`}
+          </span>
+          <button class="close-btn overlay tap" onclick="closeProductModal()" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div>
+          <div class="detail-meta">${esc(product.category)} • ${esc(product.sku)}</div>
+          <h3 class="detail-name">${esc(product.name)}</h3>
+          <div class="detail-price">${formatPrice(product.price)}</div>
+        </div>
+
+        <p class="detail-desc">${esc(product.description)}</p>
+
+        ${sizesHtml}
+
+        <div class="detail-actions">
+          <div class="modal-qty">
+            <button class="tap" onclick="changeModalQty(-1)">−</button>
+            <span>${state.modalQty}</span>
+            <button class="tap" onclick="changeModalQty(1)">+</button>
+          </div>
+          <button class="primary-btn tap${isPreorder ? " preorder" : ""}" onclick="confirmAddFromModal()">
+            ${isPreorder ? "Под заказ" : "В корзину"} • ${formatPrice(product.price * state.modalQty)}
+          </button>
+        </div>
+      `;
     }
 
     // =========================================================================
-    // 13. CART & CHECKOUT DRAWER
+    // 11. CART & CHECKOUT MODAL
     // =========================================================================
     function openCartModal() {
-      triggerHaptic('light');
+      haptic("light");
       renderCartModal();
-      document.getElementById('cartModal').classList.remove('sheet-hidden');
+      document.getElementById("cartModal").classList.remove("sheet-hidden");
     }
 
     function closeCartModal() {
-      document.getElementById('cartModal').classList.add('sheet-hidden');
+      document.getElementById("cartModal").classList.add("sheet-hidden");
     }
 
     function setDelivery(type) {
-      triggerHaptic('light');
+      haptic("light");
       state.delivery = type;
       renderCartModal();
     }
 
     function setPayment(method) {
-      triggerHaptic('light');
+      haptic("light");
       state.payment = method;
       renderCartModal();
     }
 
     function renderCartModal() {
-      const body = document.getElementById('cartModalBody');
+      const body = document.getElementById("cartModalBody");
 
       if (state.cart.length === 0) {
         body.innerHTML = `
-          <div class="py-10 text-center space-y-3">
-            <div class="w-16 h-16 rounded-2xl bg-elevated mx-auto flex items-center justify-center text-muted">
-              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <div class="empty-state" style="padding:32px 12px;">
+            <div class="empty-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="9" cy="21" r="1"></circle>
                 <circle cx="20" cy="21" r="1"></circle>
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
               </svg>
             </div>
-            <p class="text-white font-semibold">Корзина пока пустая</p>
-            <p class="text-xs text-muted">Добавь экипировку, аксессуары или химию LAVR из каталога</p>
-            <button onclick="closeCartModal()" class="mt-2 px-5 py-2.5 rounded-xl bg-neon text-black font-bold text-xs uppercase">
+            <p class="empty-title">Корзина пока пустая</p>
+            <p class="empty-sub">Добавь экипировку, аксессуары или химию LAVR из каталога</p>
+            <button class="primary-btn tap" style="margin-top:16px; width:auto; padding:12px 20px;" onclick="closeCartModal()">
               Перейти в каталог
             </button>
           </div>
@@ -973,168 +2274,121 @@
       const itemsHtml = state.cart
         .map((item) => {
           const prod = state.products.find((p) => p.sku === item.sku);
-          if (!prod) return '';
+          if (!prod) return "";
           const isPreorder = prod.stock <= 0;
 
           return `
-            <div class="bg-elevated rounded-2xl p-3 border border-white/5 flex items-center gap-3">
-              <div class="w-14 h-14 shrink-0">
-                ${renderProductVisual(prod, 'w-14 h-14')}
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-xs font-semibold text-white leading-snug line-clamp-2">${escapeHtml(prod.name)}</div>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span class="text-xs font-bold text-neon">${formatPrice(prod.price * item.qty)}</span>
-                  ${item.size ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-card text-muted border border-white/10">${escapeHtml(item.size)}</span>` : ''}
-                  ${isPreorder ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Под заказ</span>` : ''}
+            <div class="cart-item">
+              ${renderVisual(prod, "thumb")}
+              <div class="cart-item-info">
+                <div class="cart-item-name">${esc(prod.name)}</div>
+                <div class="cart-item-meta">
+                  <span class="cart-item-price">${formatPrice(prod.price * item.qty)}</span>
+                  ${item.size ? `<span class="mini-tag">${esc(item.size)}</span>` : ""}
+                  ${isPreorder ? `<span class="mini-tag amber">Под заказ</span>` : ""}
                 </div>
               </div>
-              <div class="flex flex-col items-end gap-1.5 shrink-0">
-                <button onclick="removeFromCart('${item.key}')" class="text-[10px] text-muted hover:text-red-400">Удалить</button>
-                <div class="flex items-center gap-1.5 bg-card rounded-lg p-1 border border-white/10">
-                  <button onclick="changeCartQty('${item.key}', -1)" class="w-6 h-6 rounded bg-elevated text-white text-xs font-bold">−</button>
-                  <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
-                  <button onclick="changeCartQty('${item.key}', 1)" class="w-6 h-6 rounded bg-neon text-black text-xs font-bold">+</button>
+              <div class="cart-item-right">
+                <button class="remove-link" onclick="removeFromCart('${item.key}')">Удалить</button>
+                <div class="mini-stepper">
+                  <button class="tap" onclick="changeCartQty('${item.key}', -1)">−</button>
+                  <span>${item.qty}</span>
+                  <button class="plus tap" onclick="changeCartQty('${item.key}', 1)">+</button>
                 </div>
               </div>
             </div>
           `;
         })
-        .join('');
+        .join("");
 
       body.innerHTML = `
-        <div class="space-y-2.5">${itemsHtml}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">${itemsHtml}</div>
 
-        <!-- Delivery Toggle -->
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-muted uppercase tracking-wider block">Способ получения</label>
-          <div class="grid grid-cols-1 gap-2">
-            <button onclick="setDelivery('courier')" class="tap-scale p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
-              state.delivery === 'courier' ? 'bg-neon/10 border-neon text-white' : 'bg-elevated border-white/10 text-muted'
-            }">
+        <div>
+          <span class="section-label">Способ получения</span>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="option-card tap${state.delivery === "courier" ? " active" : ""}" onclick="setDelivery('courier')">
               <div>
-                <div class="text-xs font-bold text-white">Доставка по Бишкеку</div>
-                <div class="text-[11px] text-muted">
-                  ${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? 'Бесплатно (заказ от 5 000 сом)' : `Бесплатно от 5 000 сом (ещё ${formatPrice(totals.freeDeliveryLeft)})`}
+                <div class="option-title">Доставка по Бишкеку</div>
+                <div class="option-sub">
+                  ${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? "Бесплатно (от 5 000 сом)" : `Бесплатно от 5 000 сом (ещё ${formatPrice(totals.freeDeliveryLeft)})`}
                 </div>
               </div>
-              <span class="text-xs font-bold ${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? 'text-neon' : 'text-white'}">
-                ${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? '0 сом' : '200 сом'}
+              <span class="option-price${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? " free" : ""}">
+                ${totals.subtotal >= FREE_DELIVERY_THRESHOLD ? "0 сом" : "200 сом"}
               </span>
             </button>
 
-            <button onclick="setDelivery('pickup')" class="tap-scale p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
-              state.delivery === 'pickup' ? 'bg-neon/10 border-neon text-white' : 'bg-elevated border-white/10 text-muted'
-            }">
+            <button class="option-card tap${state.delivery === "pickup" ? " active" : ""}" onclick="setDelivery('pickup')">
               <div>
-                <div class="text-xs font-bold text-white">Самовывоз (Бишкек)</div>
-                <div class="text-[11px] text-muted">Забрать по договорённости сегодня</div>
+                <div class="option-title">Самовывоз (Бишкек)</div>
+                <div class="option-sub">Забрать по договорённости сегодня</div>
               </div>
-              <span class="text-xs font-bold text-neon">0 сом</span>
+              <span class="option-price free">0 сом</span>
             </button>
           </div>
         </div>
 
-        <!-- Payment Selector -->
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-muted uppercase tracking-wider block">Способ оплаты</label>
-          <div class="grid grid-cols-3 gap-2">
-            ${['MBank / QR', 'О!Деньги', 'Наличные']
+        <div>
+          <span class="section-label">Способ оплаты</span>
+          <div class="pay-grid">
+            ${["MBank / QR", "О!Деньги", "Наличные"]
               .map(
-                (m) => `
-              <button onclick="setPayment('${m}')" class="tap-scale py-2.5 px-2 rounded-xl border text-xs font-bold transition-all ${
-                state.payment === m ? 'bg-neon text-black border-neon' : 'bg-elevated text-white border-white/10'
-              }">
-                ${m}
-              </button>
-            `
+                (m) =>
+                  `<button class="pay-btn tap${state.payment === m ? " active" : ""}" onclick="setPayment('${m}')">${m}</button>`
               )
-              .join('')}
+              .join("")}
           </div>
         </div>
 
-        <!-- Contact Inputs -->
-        <div class="space-y-2.5">
+        <div style="display:flex;flex-direction:column;gap:10px;">
           <div>
-            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Ваше имя *</label>
-            <input
-              id="nameInput"
-              type="text"
-              value="${escapeHtml(state.name)}"
-              oninput="state.name = this.value"
-              placeholder="Как к вам обращаться?"
-              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon"
-            />
+            <label class="section-label" for="nameInput">Ваше имя *</label>
+            <input id="nameInput" class="field-input" type="text" value="${esc(state.name)}" oninput="state.name=this.value" placeholder="Как к вам обращаться?" />
           </div>
           <div>
-            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Телефон для связи *</label>
-            <input
-              id="phoneInput"
-              type="tel"
-              value="${escapeHtml(state.phone)}"
-              oninput="state.phone = this.value"
-              placeholder="+996 (___) __-__-__"
-              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon"
-            />
+            <label class="section-label" for="phoneInput">Телефон для связи *</label>
+            <input id="phoneInput" class="field-input" type="tel" value="${esc(state.phone)}" oninput="state.phone=this.value" placeholder="+996 (___) __-__-__" />
           </div>
           ${
-            state.delivery === 'courier'
+            state.delivery === "courier"
               ? `
                 <div>
-                  <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Адрес доставки в Бишкеке *</label>
-                  <input
-                    id="addressInput"
-                    type="text"
-                    value="${escapeHtml(state.address)}"
-                    oninput="state.address = this.value"
-                    placeholder="Улица, дом, ориентир..."
-                    class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon"
-                  />
+                  <label class="section-label" for="addressInput">Адрес доставки в Бишкеке *</label>
+                  <input id="addressInput" class="field-input" type="text" value="${esc(state.address)}" oninput="state.address=this.value" placeholder="Улица, дом, ориентир..." />
                 </div>
               `
-              : ''
+              : ""
           }
           <div>
-            <label class="text-xs font-semibold text-muted uppercase tracking-wider block mb-1">Комментарий</label>
-            <textarea
-              id="commentInput"
-              rows="2"
-              oninput="state.comment = this.value"
-              placeholder="Модель байка, удобное время..."
-              class="w-full bg-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-neon resize-none"
-            >${escapeHtml(state.comment)}</textarea>
+            <label class="section-label" for="commentInput">Комментарий</label>
+            <textarea id="commentInput" class="field-textarea" rows="2" oninput="state.comment=this.value" placeholder="Модель байка, удобное время...">${esc(state.comment)}</textarea>
           </div>
         </div>
 
-        <!-- Summary -->
-        <div class="bg-bg rounded-2xl p-4 border border-white/10 space-y-2">
-          <div class="flex justify-between text-xs text-muted">
+        <div class="summary-box">
+          <div class="summary-row">
             <span>Товары (${totals.itemsCount} шт.)</span>
             <span>${formatPrice(totals.subtotal)}</span>
           </div>
-          <div class="flex justify-between text-xs text-muted">
+          <div class="summary-row">
             <span>Доставка</span>
-            <span>${totals.deliveryCost === 0 ? 'Бесплатно' : formatPrice(totals.deliveryCost)}</span>
+            <span>${totals.deliveryCost === 0 ? "Бесплатно" : formatPrice(totals.deliveryCost)}</span>
           </div>
-          <div class="border-t border-white/10 pt-2 flex justify-between items-center">
-            <span class="text-sm font-bold text-white">Итого к оплате</span>
-            <span class="font-display font-black text-xl text-neon">${formatPrice(totals.total)}</span>
+          <div class="summary-total">
+            <span>Итого к оплате</span>
+            <span>${formatPrice(totals.total)}</span>
           </div>
         </div>
 
-        <button
-          id="submitOrderBtn"
-          onclick="submitOrder()"
-          ${state.isSubmitting ? 'disabled' : ''}
-          class="tap-scale w-full py-4 rounded-2xl bg-neon text-black font-display italic font-extrabold uppercase text-sm tracking-wide shadow-lg shadow-neon/20 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          ${state.isSubmitting ? 'Отправляем заказ...' : `Оформить заказ • ${formatPrice(totals.total)}`}
+        <button id="submitOrderBtn" class="primary-btn tap" onclick="submitOrder()" ${state.isSubmitting ? "disabled" : ""}>
+          ${state.isSubmitting ? "Отправляем заказ..." : `Оформить заказ • ${formatPrice(totals.total)}`}
         </button>
       `;
     }
 
     // =========================================================================
-    // 14. ORDER SUBMISSION TO GOOGLE APPS SCRIPT & CONFIRMATION
+    // 12. ORDER SUBMISSION TO GOOGLE APPS SCRIPT
     // =========================================================================
     async function submitOrder() {
       if (state.isSubmitting) return;
@@ -1144,118 +2398,116 @@
       const address = state.address.trim();
 
       if (!name) {
-        triggerHaptic('medium');
-        showToast('Укажи своё имя');
-        const nameEl = document.getElementById('nameInput');
-        if (nameEl) nameEl.focus();
+        haptic("medium");
+        showToast("Укажи своё имя");
+        const el = document.getElementById("nameInput");
+        if (el) el.focus();
         return;
       }
 
       if (!phone || phone.length < 6) {
-        triggerHaptic('medium');
-        showToast('Укажи номер телефона (+996 ...)');
-        const phoneEl = document.getElementById('phoneInput');
-        if (phoneEl) phoneEl.focus();
+        haptic("medium");
+        showToast("Укажи номер телефона (+996 ...)");
+        const el = document.getElementById("phoneInput");
+        if (el) el.focus();
         return;
       }
 
-      if (state.delivery === 'courier' && !address) {
-        triggerHaptic('medium');
-        showToast('Укажи адрес доставки в Бишкеке');
-        const addressEl = document.getElementById('addressInput');
-        if (addressEl) addressEl.focus();
+      if (state.delivery === "courier" && !address) {
+        haptic("medium");
+        showToast("Укажи адрес доставки в Бишкеке");
+        const el = document.getElementById("addressInput");
+        if (el) el.focus();
         return;
       }
 
       state.isSubmitting = true;
-      const submitBtn = document.getElementById('submitOrderBtn');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Отправляем заказ...';
+      const btn = document.getElementById("submitOrderBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Отправляем заказ...";
       }
 
-      triggerHaptic('heavy');
+      haptic("heavy");
       const totals = getCartTotals();
-      const orderNum = '2R-' + Math.floor(1000 + Math.random() * 9000);
+      const orderNum = "2R-" + Math.floor(1000 + Math.random() * 9000);
 
       const itemsList = state.cart.map((item) => {
         const prod = state.products.find((p) => p.sku === item.sku);
         return {
           sku: prod.sku,
           name: prod.name,
-          size: item.size || '',
+          size: item.size || "",
           qty: item.qty,
           price: prod.price,
-          stock: prod.stock,
+          stock: prod.stock
         };
       });
 
-      const tgUsername = tgUser && tgUser.username ? tgUser.username : '';
-      const tgName = tgUser
-        ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
-        : '';
+      const tg = getTg();
+      const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+      const tgUsername = u && u.username ? u.username : "";
+      const tgName = u ? [u.first_name, u.last_name].filter(Boolean).join(" ") : "";
 
       const deliveryLabel =
-        state.delivery === 'pickup'
-          ? 'Самовывоз (Бишкек)'
+        state.delivery === "pickup"
+          ? "Самовывоз (Бишкек)"
           : totals.deliveryCost === 0
-          ? 'Доставка по Бишкеку (Бесплатно)'
+          ? "Доставка по Бишкеку (Бесплатно)"
           : `Доставка по Бишкеку (${COURIER_FEE} сом)`;
 
       const commentFull = [
         `Оплата: ${state.payment}`,
-        state.comment.trim() ? state.comment.trim() : '',
+        state.comment.trim() ? state.comment.trim() : ""
       ]
         .filter(Boolean)
-        .join(' | ');
+        .join(" | ");
 
-      // Exact JSON payload expected by Google Apps Script doPost(e)
-      const webhookPayload = {
+      const payload = {
         name,
         phone,
-        tgUsername,
-        tgName,
-        deliveryType: state.delivery === 'pickup' ? 'pickup' : 'delivery',
+        deliveryType: state.delivery === "pickup" ? "pickup" : "delivery",
         deliveryCost: totals.deliveryCost,
-        address: state.delivery === 'courier' ? address : 'Самовывоз',
+        address: state.delivery === "courier" ? address : "Самовывоз",
         comment: commentFull,
         items: itemsList,
         total: totals.total,
+        tgUsername,
+        tgName
       };
 
       const lines = [
-        `🏍 ЗАКАЗ #${orderNum} — 2RIDE (@2ride.kg)`,
+        `🏍 ЗАКАЗ #${orderNum} — 2RIDE`,
         ``,
         ...itemsList.map(
           (i, idx) =>
-            `${idx + 1}. ${i.name}${i.size ? ` [${i.size}]` : ''}${i.stock <= 0 ? ' (ПОД ЗАКАЗ)' : ''} × ${i.qty} шт. — ${formatPrice(i.price * i.qty)}`
+            `${idx + 1}. ${i.name}${i.size ? ` [${i.size}]` : ""}${i.stock <= 0 ? " (ПОД ЗАКАЗ)" : ""} × ${i.qty} шт. — ${formatPrice(i.price * i.qty)}`
         ),
         ``,
         `👤 Имя: ${name}`,
         `📦 Получение: ${deliveryLabel}`,
-        ...(state.delivery === 'courier' ? [`📍 Адрес: ${address}`] : []),
+        ...(state.delivery === "courier" ? [`📍 Адрес: ${address}`] : []),
         `💳 Оплата: ${state.payment}`,
         `📞 Телефон: ${phone}`,
-        `💬 Комментарий: ${state.comment.trim() || '—'}`,
-        `🔥 ИТОГО: ${formatPrice(totals.total)}`,
+        `💬 Комментарий: ${state.comment.trim() || "—"}`,
+        `🔥 ИТОГО: ${formatPrice(totals.total)}`
       ];
-      state.lastOrderText = lines.join('\n');
+      state.lastOrderText = lines.join("\n");
 
-      // Send to Google Apps Script via CORS-safe no-cors + text/plain POST
       try {
-        await fetch(ORDER_WEBHOOK_URL, {
-          method: 'POST',
-          mode: 'no-cors',
+        await fetch(ORDER_ENDPOINT, {
+          method: "POST",
+          mode: "no-cors",
           headers: {
-            'Content-Type': 'text/plain;charset=utf-8',
+            "Content-Type": "text/plain;charset=utf-8"
           },
-          body: JSON.stringify(webhookPayload),
+          body: JSON.stringify(payload)
         });
       } catch (err) {
-        console.warn('Order webhook fetch warning:', err);
+        console.warn("Order POST warning:", err);
       }
 
-      triggerNotificationHaptic('success');
+      haptic("success");
       state.isSubmitting = false;
       state.cart = [];
       updateUI();
@@ -1264,97 +2516,123 @@
     }
 
     function showConfirmModal(orderNum, summaryText) {
-      const body = document.getElementById('confirmModalBody');
-      const tgShareUrl = `https://t.me/2ride_kg`;
-
-      body.innerHTML = `
-        <div class="text-center space-y-2">
-          <div class="w-16 h-16 rounded-full bg-neon/15 border border-neon text-neon mx-auto flex items-center justify-center">
-            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      document.getElementById("confirmModalBody").innerHTML = `
+        <div style="text-align:center;">
+          <div class="confirm-check">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </div>
-          <h3 class="font-display italic font-black text-xl uppercase text-white">Заказ #${orderNum} оформлен!</h3>
-          <p class="text-xs text-muted">Скоро свяжемся с тобой для подтверждения и выдачи</p>
+          <h3 class="sheet-title" style="font-size:19px;">Заказ #${orderNum} оформлен!</h3>
+          <p class="sheet-sub" style="margin-top:4px;">Скоро свяжемся с тобой для подтверждения и выдачи</p>
         </div>
 
-        <pre class="bg-bg border border-white/10 rounded-2xl p-3.5 text-xs text-gray-200 whitespace-pre-wrap font-sans leading-relaxed overflow-x-auto">${escapeHtml(summaryText)}</pre>
+        <pre class="order-pre">${esc(summaryText)}</pre>
 
-        <div class="space-y-2.5 pt-1">
-          <button
-            onclick="copyOrderSummary()"
-            class="tap-scale w-full py-3 rounded-xl bg-elevated border border-white/15 text-white font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2"
-          >
-            <svg class="w-4 h-4 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            Скопировать заказ
-          </button>
-
-          <a
-            href="${tgShareUrl}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="tap-scale w-full py-3.5 rounded-xl bg-neon text-black font-display italic font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-neon/20"
-          >
-            Написать в Telegram (@2ride.kg)
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="secondary-btn tap" onclick="copyOrderSummary()">Скопировать заказ</button>
+          <a class="primary-btn tap" href="https://t.me/tworide_kg" target="_blank" rel="noopener noreferrer">
+            Написать в Telegram (@tworide_kg)
           </a>
-
-          <button
-            onclick="closeConfirmModal()"
-            class="w-full py-2.5 text-xs font-semibold text-muted hover:text-white"
-          >
+          <button class="remove-link" style="padding:10px;font-size:12px;" onclick="closeConfirmModal()">
             Вернуться в каталог
           </button>
         </div>
       `;
-
-      document.getElementById('confirmModal').classList.remove('sheet-hidden');
+      document.getElementById("confirmModal").classList.remove("sheet-hidden");
     }
 
     function copyOrderSummary() {
-      triggerHaptic('light');
-      const textarea = document.createElement('textarea');
-      textarea.value = state.lastOrderText;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
+      haptic("light");
+      const ta = document.createElement("textarea");
+      ta.value = state.lastOrderText;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
       try {
-        document.execCommand('copy');
-        showToast('Заказ скопирован в буфер!');
+        document.execCommand("copy");
+        showToast("Заказ скопирован!");
       } catch (_) {
-        showToast('Не удалось скопировать');
+        showToast("Не удалось скопировать");
       }
-      document.body.removeChild(textarea);
+      document.body.removeChild(ta);
     }
 
     function closeConfirmModal() {
-      document.getElementById('confirmModal').classList.add('sheet-hidden');
+      document.getElementById("confirmModal").classList.add("sheet-hidden");
     }
 
     // =========================================================================
-    // 15. SEARCH & GLOBAL UI SYNC
+    // 13. HIDDEN ADMIN MODAL
     // =========================================================================
-    const searchInput = document.getElementById('searchInput');
-    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    function renderAdminStatus() {
+      const box = document.getElementById("adminStatusBox");
+      if (!box) return;
+      const timeStr = state.lastSyncTime
+        ? state.lastSyncTime.toLocaleTimeString("ru-RU")
+        : "—";
+      box.innerHTML = `
+        <div class="admin-row"><strong>Режим:</strong> ${esc(state.syncStatus)}</div>
+        <div class="admin-row"><strong>Обновлено:</strong> ${esc(timeStr)}</div>
+        <div class="admin-row"><strong>URL:</strong> ${esc(getActiveCsvUrl())}</div>
+        ${state.lastError ? `<div class="admin-err"><strong>Последняя ошибка:</strong> ${esc(state.lastError)}</div>` : ""}
+      `;
+    }
 
-    searchInput.addEventListener('input', (e) => {
+    function openAdminModal() {
+      haptic("medium");
+      let saved = "";
+      try {
+        saved = localStorage.getItem(STORAGE_CSV_KEY) || "";
+      } catch (_) {}
+      document.getElementById("customCsvInput").value = saved;
+      renderAdminStatus();
+      document.getElementById("adminModal").classList.remove("sheet-hidden");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("sheet-hidden");
+    }
+
+    function saveCustomCsvUrl() {
+      const val = document.getElementById("customCsvInput").value.trim();
+      try {
+        if (val) localStorage.setItem(STORAGE_CSV_KEY, val);
+        else localStorage.removeItem(STORAGE_CSV_KEY);
+      } catch (_) {}
+      syncLiveCatalog(true);
+    }
+
+    function resetCustomCsvUrl() {
+      try {
+        localStorage.removeItem(STORAGE_CSV_KEY);
+      } catch (_) {}
+      document.getElementById("customCsvInput").value = "";
+      syncLiveCatalog(true);
+    }
+
+    // =========================================================================
+    // 14. SEARCH & GLOBAL UI
+    // =========================================================================
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+    searchInput.addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
-      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
       renderProducts();
     });
 
     function clearSearch() {
-      state.searchQuery = '';
-      searchInput.value = '';
-      clearSearchBtn.classList.add('hidden');
+      state.searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
       renderProducts();
     }
 
     function resetFilters() {
-      state.activeCategory = 'Все';
+      state.activeCategory = "Все";
       clearSearch();
       renderCategories();
       renderProducts();
@@ -1363,20 +2641,27 @@
     function updateUI() {
       const totals = getCartTotals();
 
-      const badge = document.getElementById('headerCartBadge');
+      const badge = document.getElementById("headerCartBadge");
       badge.textContent = totals.itemsCount;
-      badge.classList.toggle('hidden', totals.itemsCount === 0);
+      badge.classList.toggle("hidden", totals.itemsCount === 0);
 
-      const stickyBar = document.getElementById('stickyCartBar');
-      document.getElementById('stickyCartCount').textContent = totals.itemsCount;
-      document.getElementById('stickyCartTotal').textContent = formatPrice(totals.total);
-      stickyBar.classList.toggle('hidden', totals.itemsCount === 0);
+      const stickyBar = document.getElementById("stickyCartBar");
+      document.getElementById("stickyCartCount").textContent = totals.itemsCount;
+      document.getElementById("stickyCartTotal").textContent = formatPrice(totals.total);
+      stickyBar.classList.toggle("hidden", totals.itemsCount === 0);
 
       renderProducts();
     }
 
-    // Boot application
-    loadCatalog(false);
+    // =========================================================================
+    // 15. INSTANT BOOT (ZERO BLOCKING)
+    // =========================================================================
+    initTelegram();
+    renderCategories();
+    updateUI();
+
+    // Background live sync after first paint
+    setTimeout(() => syncLiveCatalog(false), 50);
   </script>
 </body>
 </html>
