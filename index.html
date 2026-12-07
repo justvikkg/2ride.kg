@@ -344,244 +344,7 @@
   <!-- ================= APPLICATION LOGIC ================= -->
   <script>
     // =========================================================================
-    // 1. GOOGLE SHEETS & ORDER WEBHOOK CONFIGURATION
-    // =========================================================================
-    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwHFWPcylRO__xKsVtmesoUlnQYHv12Ur2LMbRKeTO0mBJ31XOeU-5ACD2qe895Tr_Q/exec";
-    const PUBLISHED_CSV_URL = "";
-    const DEFAULT_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1a8VhjgGK-9x-HijVhx-phgDAdpbf3uERip07QX54gBY/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent("Бот_Каталог");
-    const STORAGE_CSV_KEY = "2ride_custom_csv_url";
-
-    function getActiveCsvEndpoint() {
-      const savedUrl = (localStorage.getItem(STORAGE_CSV_KEY) || "").trim();
-      if (savedUrl) return savedUrl;
-      if (PUBLISHED_CSV_URL && PUBLISHED_CSV_URL.trim()) return PUBLISHED_CSV_URL.trim();
-      return DEFAULT_SHEET_CSV_URL;
-    }
-
-    // Secret Admin Trigger: 5 rapid taps on 2RIDE logo within 2 seconds
-    let _logoTapCount = 0;
-    let _logoTapTimer = null;
-    function handleLogoTap() {
-      _logoTapCount++;
-      clearTimeout(_logoTapTimer);
-      if (_logoTapCount >= 5) {
-        _logoTapCount = 0;
-        openSyncModal();
-        return;
-      }
-      _logoTapTimer = setTimeout(() => {
-        _logoTapCount = 0;
-      }, 2000);
-    }
-
-    // =========================================================================
-    // 2. TELEGRAM WEBAPP SDK INITIALIZATION
-    // =========================================================================
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-
-    if (tg) {
-      try {
-        tg.ready();
-        tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#141414');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#141414');
-      } catch (err) {
-        console.warn('Telegram WebApp init warning:', err);
-      }
-    }
-
-    function triggerHaptic(type = 'light') {
-      try {
-        if (tg && tg.HapticFeedback) {
-          tg.HapticFeedback.impactOccurred(type);
-        }
-      } catch (_) {}
-    }
-
-    function triggerNotificationHaptic(type = 'success') {
-      try {
-        if (tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred) {
-          tg.HapticFeedback.notificationOccurred(type);
-        }
-      } catch (_) {}
-    }
-
-    // =========================================================================
-    // 3. BUILT-IN FALLBACK CATALOG (18 Moto Items matching «Бот_Каталог»)
-    // =========================================================================
-    const FALLBACK_CATALOG = [
-      { sku: 'MT-001', name: 'Держатель телефона с виброгасителем (аналог Quad Lock)', category: 'Аксессуары', price: 1650, stock: 5, status: 'В наличии', imageUrl: '', sizes: [], description: 'Надёжная фиксация смартфона на руле с демпфером вибраций — защищает камеру телефона на кочках.', badge: 'ТОП' },
-      { sku: 'MT-002', name: 'Держатель телефона металлический на руль', category: 'Аксессуары', price: 950, stock: 6, status: 'В наличии', imageUrl: '', sizes: [], description: 'Цельнометаллический зажим из алюминиевого сплава. Подходит на большинство рулей 22–32 мм.', badge: '' },
-      { sku: 'MT-003', name: 'USB-адаптер на руль с вольтметром (QC 3.0)', category: 'Аксессуары', price: 850, stock: 4, status: 'В наличии', imageUrl: '', sizes: [], description: 'Быстрая зарядка QC 3.0 прямо на байке, встроенный LED-вольтметр и влагозащитная заглушка.', badge: 'ХИТ' },
-      { sku: 'MT-004', name: 'Мото-рюкзак жёсткий карбоновый (водонепроницаемый)', category: 'Аксессуары', price: 3400, stock: 3, status: 'В наличии', imageUrl: '', sizes: [], description: 'Аэродинамичный «черепаший» корпус под карбон, держит форму на скорости, не промокает в дождь.', badge: 'ХИТ' },
-      { sku: 'MT-005', name: 'Шлем интеграл городской (бюджетный, DOT)', category: 'Экипировка', price: 4800, stock: 2, status: 'Мало', imageUrl: '', sizes: ['M', 'L', 'XL'], description: 'Отличный стартовый интеграл для города. Сертификация DOT, съёмная подкладка, тонированный визор.', badge: 'ТОП' },
-      { sku: 'MT-006', name: 'Мотоперчатки с карбоновой защитой костяшек', category: 'Экипировка', price: 1450, stock: 7, status: 'В наличии', imageUrl: '', sizes: ['M', 'L', 'XL'], description: 'Удобные городские перчатки с жёсткой защитой костяшек и сенсорными вставками на пальцах.', badge: 'ХИТ' },
-      { sku: 'MT-007', name: 'Эндуро джерси дышащее', category: 'Эндуро', price: 1600, stock: 4, status: 'В наличии', imageUrl: '', sizes: ['M', 'L', 'XL'], description: 'Лёгкое износостойкое джерси для горных покатушек. Свободный крой отлично сидит поверх черепахи.', badge: '' },
-      { sku: 'MT-008', name: 'Эндуро шлем кроссовый', category: 'Эндуро', price: 5200, stock: 0, status: 'Под заказ', imageUrl: '', sizes: ['M', 'L', 'XL'], description: 'Кроссовый шлем с длинным козырьком и развитой вентиляцией. Удобная посадка под кроссовые очки.', badge: 'НОВИНКА' },
-      { sku: 'MT-009', name: 'Эндуро черепаха (защита корпуса)', category: 'Эндуро', price: 3900, stock: 2, status: 'Мало', imageUrl: '', sizes: ['M', 'L', 'XL'], description: 'Полная защита груди, спины, плеч и локтей на дышащей сетке с поясничным бандажом.', badge: '' },
-      { sku: 'MT-010', name: 'LAVR MOTO Смазка цепи (белая, 400 мл)', category: 'Мотохимия LAVR', price: 650, stock: 10, status: 'В наличии', imageUrl: '', sizes: [], description: 'Проверенная синтетическая смазка цепи LAVR. Не разлетается на скорости, продлевает ресурс цепи.', badge: 'LAVR' },
-      { sku: 'MT-011', name: 'LAVR MOTO Очиститель цепи (400 мл)', category: 'Мотохимия LAVR', price: 550, stock: 8, status: 'В наличии', imageUrl: '', sizes: [], description: 'Мощный очиститель для всех типов цепей (O-Ring, X-Ring, Z-Ring) без вреда для сальников.', badge: 'LAVR' },
-      { sku: 'MT-016', name: 'Сетка-паук багажная (6 крючков)', category: 'Доп. товары', price: 350, stock: 12, status: 'В наличии', imageUrl: '', sizes: [], description: 'Незаменимая вещь для любого байка: легко притянуть второй шлем, рюкзак или пакет.', badge: 'ХИТ' },
-      { sku: 'MT-017', name: 'Подшлемник / балаклава (дышащая)', category: 'Доп. товары', price: 400, stock: 9, status: 'В наличии', imageUrl: '', sizes: [], description: 'Тонкий эластичный подшлемник. Сохраняет внутренность шлема чистой, защищает шею от ветра.', badge: '' },
-      { sku: 'MT-018', name: 'Сумка на бедро влагозащитная', category: 'Доп. товары', price: 1250, stock: 4, status: 'В наличии', imageUrl: '', sizes: [], description: 'Удобная мото-сумка для документов, телефона и ключей. Надёжные ремни на пояс и бедро.', badge: 'ТОП' },
-      { sku: 'MT-019', name: 'Замок на тормозной диск с сиреной (110 дБ)', category: 'Доп. товары', price: 1350, stock: 3, status: 'В наличии', imageUrl: '', sizes: [], description: 'Компактная защита от угона со встроенным датчиком движения и громкой сиреной 110 дБ.', badge: '' },
-      { sku: 'MT-020', name: 'Чехол-тент для мотоцикла (водонепроницаемый)', category: 'Доп. товары', price: 1500, stock: 5, status: 'В наличии', imageUrl: '', sizes: [], description: 'Защищает байк от дождя, пыли и солнца. Внизу есть резинка и застёжка от ветра.', badge: '' },
-      { sku: 'MT-021', name: 'Крепление экшн-камеры на подбородок шлема', category: 'Доп. товары', price: 650, stock: 6, status: 'В наличии', imageUrl: '', sizes: [], description: 'Универсальное крепление на ремнях для GoPro, DJI и аналогов. Лучший ракурс от первого лица.', badge: 'НОВИНКА' },
-      { sku: 'MT-022', name: 'Эндуро-очки (кроссовая маска)', category: 'Эндуро', price: 1100, stock: 4, status: 'В наличии', imageUrl: '', sizes: [], description: 'Широкий обзор, защита от пыли и веток. Силиконовая полоса на ремешке не даёт очкам сползать.', badge: '' },
-    ];
-
-    // =========================================================================
-    // 4. RFC-4180 CSV PARSER & IMAGE URL NORMALIZER
-    // =========================================================================
-    function parseCSV(text) {
-      const rows = [];
-      let currentRow = [];
-      let currentField = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            currentField += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            currentField += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ',') {
-            currentRow.push(currentField);
-            currentField = '';
-          } else if (ch === '\r' && next === '\n') {
-            currentRow.push(currentField);
-            rows.push(currentRow);
-            currentRow = [];
-            currentField = '';
-            i++;
-          } else if (ch === '\n' || ch === '\r') {
-            currentRow.push(currentField);
-            rows.push(currentRow);
-            currentRow = [];
-            currentField = '';
-          } else {
-            currentField += ch;
-          }
-        }
-      }
-
-      if (currentField.length > 0 || currentRow.length > 0) {
-        currentRow.push(currentField);
-        rows.push(currentRow);
-      }
-
-      return rows;
-    }
-
-    function normalizeImageUrl(rawUrl) {
-      const url = (rawUrl || '').trim();
-      if (!url) return '';
-
-      // Match Google Drive patterns: /file/d/ID/, open?id=ID, uc?id=ID
-      const driveMatch =
-        url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-        url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-
-      if (driveMatch && driveMatch[1] && url.includes('drive.google.com')) {
-        return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
-      }
-      return url;
-    }
-
-    function parsePriceInt(raw) {
-      const digits = (raw || '').toString().replace(/[^\d]/g, '');
-      return digits ? parseInt(digits, 10) : 0;
-    }
-
-    function parseStockInt(raw) {
-      const cleaned = (raw || '').toString().replace(/[^\d-]/g, '');
-      const num = parseInt(cleaned, 10);
-      return Number.isNaN(num) ? 0 : Math.max(0, num);
-    }
-
-    function mapSheetRowsToProducts(rows) {
-      const products = [];
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || r.length < 7) continue;
-
-        const sku = (r[0] || '').trim();
-        const name = (r[1] || '').trim();
-        // Skip empty rows, headers, or instruction rows
-        if (!sku || !name || sku.toLowerCase() === 'артикул' || sku.toLowerCase() === 'sku') continue;
-
-        const active = (r[6] || '').trim().toUpperCase();
-        if (active !== 'ДА') continue;
-
-        const category = (r[2] || 'Другое').trim();
-        const price = parsePriceInt(r[3]);
-        const stock = parseStockInt(r[4]);
-        const status = (r[5] || (stock > 0 ? 'В наличии' : 'Под заказ')).trim();
-        const imageUrl = normalizeImageUrl(r[7] || '');
-        const rawSizes = (r[9] || '').trim();
-        const sizes = rawSizes
-          ? rawSizes.split(',').map((s) => s.trim()).filter(Boolean)
-          : [];
-        const description = (r[10] || 'Проверенный товар в наличии в Бишкеке. Пишите — поможем с подбором!').trim();
-        const badge = (r[11] || '').trim();
-
-        products.push({
-          sku,
-          name,
-          category,
-          price,
-          stock,
-          status,
-          imageUrl,
-          sizes,
-          description,
-          badge,
-        });
-      }
-      return products;
-    }
-
-    // =========================================================================
-    // 5. STATE MANAGEMENT
-    // =========================================================================
-    const FREE_DELIVERY_THRESHOLD = 5000;
-    const COURIER_FEE = 200;
-
-    let state = {
-      products: [],
-      syncMode: 'loading', // 'loading' | 'live' | 'demo'
-      lastSyncTime: null,
-      lastError: '',
-      activeCategory: 'Все',
-      searchQuery: '',
-      // cart items: { key, sku, size, qty }
-      cart: [],
-      delivery: 'courier', // 'courier' | 'pickup'
-      payment: 'MBank / QR',
-      name: tgUser && tgUser.first_name ? tgUser.first_name : '',
-      phone: '',
-      address: '',
-      comment: '',
-      isSubmitting: false,
-      modalSku: null,
-      modalSize: null,
-      modalQty: 1,
-      lastOrderText: '',
-    };
-
-    // =========================================================================
-    // 6. FETCH LIVE CATALOG FROM GOOGLE SHEETS
+    // 6. FETCH LIVE CATALOG FROM GOOGLE SHEETS (WITH 5s TIMEOUT & FALLBACK)
     // =========================================================================
     async function loadCatalog(isManual = false) {
       if (isManual) triggerHaptic('light');
@@ -592,15 +355,26 @@
 
       const endpoint = getActiveCsvEndpoint();
       const cacheBuster = endpoint.includes('?') ? `&_t=${Date.now()}` : `?_t=${Date.now()}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
 
       try {
-        const res = await fetch(endpoint + cacheBuster, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const csvText = await res.text();
+        const res = await fetch(endpoint + cacheBuster, {
+          mode: 'cors',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
 
-        // Detect HTML login redirect (means sheet is private / not published)
-        if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
-          throw new Error('Таблица закрыта для публичного доступа (получен HTML вместо CSV)');
+        if (!res.ok) {
+          throw new Error(`Ошибка сервера HTTP ${res.status}`);
+        }
+        const csvText = await res.text();
+        const trimmed = csvText.trim();
+
+        // Detect HTML login/permission page instead of CSV
+        if (trimmed.startsWith('<') || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+          throw new Error('Таблица закрыта (получен HTML вместо CSV)');
         }
 
         const rows = parseCSV(csvText);
@@ -617,25 +391,148 @@
 
         if (isManual) showToast(`Обновлено: ${parsed.length} товаров`);
       } catch (err) {
+        clearTimeout(timeoutId);
         console.warn('Google Sheets live sync failed, using fallback:', err);
         state.products = FALLBACK_CATALOG.slice();
         state.syncMode = 'demo';
-        state.lastError = err.message || 'Ошибка сети';
-        if (isManual) showToast('Не удалось загрузить таблицу (Демо-режим)');
+
+        if (err && err.name === 'AbortError') {
+          state.lastError = 'Таймаут 5 сек (Google Sheets не ответил вовремя)';
+        } else if (err && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
+          state.lastError = 'Ошибка сети/CORS (проверьте доступ к таблице)';
+        } else {
+          state.lastError = (err && err.message) ? err.message : 'Ошибка сети/CORS';
+        }
+
+        if (isManual) showToast('Загружен встроенный каталог (Демо)');
+      } finally {
+        // Always ensure categories & product grid are rendered and skeleton is hidden
+        if (!state.products || state.products.length === 0) {
+          state.products = FALLBACK_CATALOG.slice();
+        }
+        const cats = getUniqueCategories();
+        if (!cats.includes(state.activeCategory)) {
+          state.activeCategory = 'Все';
+        }
+
+        document.getElementById('loadingGrid').classList.add('hidden');
+        document.getElementById('productGrid').classList.remove('hidden');
+
+        renderSyncStatus();
+        renderCategories();
+        updateUI();
+      }
+    }
+
+    // =========================================================================
+    // 7. HELPERS: FORMATTING, CATEGORIES, CART & ESCAPING
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatPrice(amount) {
+      const num = Number(amount) || 0;
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сом';
+    }
+
+    function getUniqueCategories() {
+      const set = new Set(['Все']);
+      state.products.forEach((p) => {
+        if (p.category) set.add(p.category);
+      });
+      return Array.from(set);
+    }
+
+    function getCartItemKey(sku, size) {
+      return `${sku}__${size || 'NOSIZE'}`;
+    }
+
+    function getProductCartQty(sku) {
+      return state.cart
+        .filter((item) => item.sku === sku)
+        .reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function getCartTotals() {
+      let itemsCount = 0;
+      let subtotal = 0;
+
+      state.cart.forEach((item) => {
+        const prod = state.products.find((p) => p.sku === item.sku);
+        if (prod) {
+          itemsCount += item.qty;
+          subtotal += prod.price * item.qty;
+        }
+      });
+
+      const deliveryCost =
+        state.delivery === 'pickup' || subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD
+          ? 0
+          : COURIER_FEE;
+
+      return {
+        itemsCount,
+        subtotal,
+        deliveryCost,
+        total: subtotal + deliveryCost,
+        freeDeliveryLeft: Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal),
+      };
+    }
+
+    let _toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      if (!toast || !toastText) return;
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 8. PRODUCT VISUAL / CARBON PLACEHOLDER RENDERER
+    // =========================================================================
+    function renderProductVisual(product, aspectClass = 'aspect-square') {
+      const placeholderHtml = `
+        <div class="w-full h-full carbon-bg flex flex-col items-center justify-center p-3 text-center select-none">
+          <div class="font-display italic font-black text-lg leading-none tracking-tight opacity-80">
+            <span class="text-neon">2</span><span class="text-white">RIDE</span>
+          </div>
+          <div class="text-[9px] uppercase tracking-widest text-muted mt-1 line-clamp-1">${escapeHtml(product.category)}</div>
+        </div>
+      `;
+
+      if (product.imageUrl) {
+        return `
+          <div class="${aspectClass} w-full rounded-xl overflow-hidden bg-elevated border border-white/5 relative">
+            <img
+              src="${escapeHtml(product.imageUrl)}"
+              alt="${escapeHtml(product.name)}"
+              loading="lazy"
+              class="w-full h-full object-cover"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            />
+            <div class="hidden w-full h-full">${placeholderHtml}</div>
+          </div>
+        `;
       }
 
-      // Reset category if it no longer exists
-      const cats = getUniqueCategories();
-      if (!cats.includes(state.activeCategory)) {
-        state.activeCategory = 'Все';
-      }
-
-      document.getElementById('loadingGrid').classList.add('hidden');
-      document.getElementById('productGrid').classList.remove('hidden');
-
-      renderSyncStatus();
-      renderCategories();
-      updateUI();
+      return `
+        <div class="${aspectClass} w-full rounded-xl overflow-hidden bg-elevated border border-white/5 relative">
+          ${placeholderHtml}
+        </div>
+      `;
     }
 
     // =========================================================================
