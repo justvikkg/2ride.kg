@@ -2287,6 +2287,7 @@
       const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
       const tgUsername = u && u.username ? u.username : "";
       const tgName = u ? [u.first_name, u.last_name].filter(Boolean).join(" ") : "";
+      const tgUserId = u && u.id ? String(u.id) : "";
 
       const isDelivery = state.delivery === "courier";
       const deliveryLabel = !isDelivery
@@ -2307,19 +2308,21 @@
         .join(" | ");
 
       const payload = {
-        name,
-        phone,
-        deliveryType: isDelivery ? "delivery" : "pickup",
-        deliveryCost: totals.deliveryCost,
-        address: isDelivery ? address : "Самовывоз",
-        paymentMethod: paymentLabel,
-        receiptAttached: false,
-        comment: commentFull,
-        items: itemsList,
-        total: totals.total,
-        tgUsername,
-        tgName
-      };
+  orderId: orderNum,
+  name,
+  phone,
+  deliveryType: isDelivery ? "delivery" : "pickup",
+  deliveryCost: totals.deliveryCost,
+  address: isDelivery ? address : "Самовывоз",
+  paymentMethod: paymentLabel,
+  receiptAttached: false,
+  comment: commentFull,
+  items: itemsList,
+  total: totals.total,
+  tgUsername,
+  tgName,
+  tgUserId
+};
 
       const lines = [
         `🏍 ЗАКАЗ #${orderNum} — 2RIDE`,
