@@ -103,7 +103,6 @@
       gap: 10px;
       min-width: 0;
       user-select: none;
-      cursor: pointer;
     }
 
     .brand-icon {
@@ -1202,7 +1201,7 @@
       color: var(--neon);
     }
 
-    /* ================= CONFIRMATION & ADMIN ================= */
+    /* ================= CONFIRMATION ================= */
     .confirm-check {
       width: 60px;
       height: 60px;
@@ -1228,31 +1227,6 @@
       white-space: pre-wrap;
       word-break: break-word;
       font-family: inherit;
-    }
-
-    .admin-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #d4d4d4;
-    }
-
-    .admin-row {
-      margin-bottom: 4px;
-      word-break: break-all;
-    }
-
-    .admin-err {
-      color: var(--amber);
-      margin-top: 6px;
-    }
-
-    .row-2 {
-      display: flex;
-      gap: 8px;
     }
 
     /* ================= TOAST ================= */
@@ -1289,7 +1263,7 @@
 
     <!-- ================= STICKY HEADER ================= -->
     <header class="header">
-      <div class="brand" onclick="handleLogoTap()">
+      <div class="brand">
         <div class="brand-icon" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 7h14" />
@@ -1355,7 +1329,7 @@
         <button class="reset-btn tap" onclick="resetFilters()">Сбросить фильтры</button>
       </div>
 
-      <div class="version-footer">2RIDE • v2.2</div>
+      <div class="version-footer">2RIDE • v2.3</div>
     </main>
 
     <!-- ================= STICKY CHECKOUT BAR ================= -->
@@ -1406,43 +1380,6 @@
       </div>
     </div>
 
-    <!-- ================= HIDDEN ADMIN MODAL (5 TAPS ON LOGO) ================= -->
-    <div id="adminModal" class="modal z50 sheet-hidden">
-      <div class="modal-backdrop" onclick="closeAdminModal()"></div>
-      <div class="modal-panel">
-        <div class="sheet-header">
-          <div>
-            <h3 class="sheet-title">Настройки (v2.2)</h3>
-            <p class="sheet-sub">Синхронизация с Google Sheets • Бот_Каталог</p>
-          </div>
-          <button class="close-btn tap" onclick="closeAdminModal()" aria-label="Закрыть">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-        <div class="sheet-body">
-          <div id="adminStatusBox" class="admin-box"></div>
-
-          <div>
-            <label class="section-label" for="customQrInput">Ссылка на QR-код оплаты (Google Drive или файл)</label>
-            <input id="customQrInput" class="field-input" type="text" placeholder="./qr-payment.png" />
-          </div>
-
-          <div>
-            <label class="section-label" for="customCsvInput">Своя CSV-ссылка (переопределение)</label>
-            <input id="customCsvInput" class="field-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
-          </div>
-
-          <div class="row-2">
-            <button class="primary-btn tap" style="flex:1;" onclick="saveCustomCsvUrl()">Сохранить и обновить</button>
-            <button class="secondary-btn tap" style="width:auto; padding:0 16px;" onclick="resetCustomCsvUrl()">Сброс</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- ================= TOAST ================= -->
     <div id="toast" class="toast">
       <div id="toastText" class="toast-inner">Готово!</div>
@@ -1454,23 +1391,19 @@
     // =========================================================================
     // 1. CONFIGURATION & ENDPOINTS
     // =========================================================================
-    const DEFAULT_SHEET_CSV_URL =
-      "https://docs.google.com/spreadsheets/d/1a8VhjgGK-9x-HijVhx-phgDAdpbf3uERip07QX54gBY/gviz/tq?tqx=out:csv&sheet=" +
-      encodeURIComponent("Бот_Каталог");
-
     const ORDER_ENDPOINT =
       "https://script.google.com/macros/s/AKfycbwHFWPcylRO__xKsVtmesoUlnQYHv12Ur2LMbRKeTO0mBJ31XOeU-5ACD2qe895Tr_Q/exec";
 
-    // Положи qr-payment.png рядом с index.html на GitHub или вставь сюда прямую ссылку с Google Диска
+    // Положи qr-payment.png рядом с index.html на GitHub или вставь сюда ссылку на файл QR с Google Диска
     const DEFAULT_QR_IMAGE_URL = "./qr-payment.png";
 
-    const STORAGE_CSV_KEY = "2ride_custom_csv_v21";
-    const STORAGE_QR_KEY = "2ride_custom_qr_v22";
     const COURIER_FEE = 200;
     const FREE_DELIVERY_THRESHOLD = 5000;
 
     // =========================================================================
-    // 2. BUILT-IN 18-ITEM MOTORCYCLE CATALOG (INSTANT RENDER <50ms)
+    // 2. КАТАЛОГ ТОВАРОВ (РЕДАКТИРУЕТСЯ ВРУЧНУЮ ПРЯМО ЗДЕСЬ)
+    //    В imageUrl можно вставлять обычную ссылку на файл с Google Диска —
+    //    она преобразуется в прямую ссылку автоматически.
     // =========================================================================
     const BUILTIN_CATALOG = [
       {
@@ -1692,10 +1625,7 @@
       modalQty: 1,
       isSubmitting: false,
       lastOrderText: "",
-      lastOrderDelivery: "courier",
-      syncStatus: "Встроенный каталог",
-      lastError: "",
-      lastSyncTime: null
+      lastOrderDelivery: "courier"
     };
 
     function getTg() {
@@ -1735,35 +1665,9 @@
     }
 
     // =========================================================================
-    // 4. SECRET ADMIN TRIGGER (5 RAPID TAPS ON LOGO WITHIN 2 SECONDS)
+    // 4. GOOGLE DRIVE IMAGE CONVERSION & QR HELPER
     // =========================================================================
-    let _logoTaps = [];
-    function handleLogoTap() {
-      const now = Date.now();
-      _logoTaps = _logoTaps.filter((t) => now - t < 2000);
-      _logoTaps.push(now);
-      if (_logoTaps.length >= 5) {
-        _logoTaps = [];
-        openAdminModal();
-      }
-    }
-
-    // =========================================================================
-    // 5. CSV PARSING & GOOGLE DRIVE IMAGE CONVERSION
-    // =========================================================================
-    function getActiveCsvUrl() {
-      try {
-        const custom = localStorage.getItem(STORAGE_CSV_KEY);
-        if (custom && custom.trim()) return custom.trim();
-      } catch (_) {}
-      return DEFAULT_SHEET_CSV_URL;
-    }
-
     function getActiveQrUrl() {
-      try {
-        const custom = localStorage.getItem(STORAGE_QR_KEY);
-        if (custom && custom.trim()) return normalizeImageUrl(custom.trim());
-      } catch (_) {}
       return normalizeImageUrl(DEFAULT_QR_IMAGE_URL);
     }
 
@@ -1785,169 +1689,8 @@
       return url;
     }
 
-    function parseRFC4180CSV(text) {
-      const rows = [];
-      let row = [];
-      let field = "";
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            field += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            field += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ",") {
-            row.push(field);
-            field = "";
-          } else if (ch === "\r" && next === "\n") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
-            i++;
-          } else if (ch === "\n" || ch === "\r") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
-          } else {
-            field += ch;
-          }
-        }
-      }
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        rows.push(row);
-      }
-      return rows;
-    }
-
-    function mapSheetRows(rows) {
-      if (!rows || rows.length < 2) return [];
-      const items = [];
-
-      // Column mapping:
-      // 0=sku, 1=name, 2=category, 3=price, 4=stock, 5=status,
-      // 6=active (filter "ДА"), 7=image_url, 9=sizes, 10=description, 11=badge
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || r.length < 7) continue;
-
-        const active = String(r[6] || "").trim().toUpperCase();
-        if (active !== "ДА" && active !== "YES" && active !== "TRUE" && active !== "1") {
-          continue;
-        }
-
-        const sku = String(r[0] || `2R-${i}`).trim();
-        const name = String(r[1] || "").trim();
-        if (!name) continue;
-
-        const category = String(r[2] || "Другое").trim();
-        const priceNum = parseInt(String(r[3] || "0").replace(/[^\d]/g, ""), 10) || 0;
-        const stockNum = parseInt(String(r[4] || "0").replace(/[^\d-]/g, ""), 10);
-        const stock = Number.isNaN(stockNum) ? 0 : stockNum;
-        const imageUrl = normalizeImageUrl(r[7] || "");
-        const sizesRaw = String(r[9] || "").trim();
-        const sizes = sizesRaw
-          ? sizesRaw
-              .split(/[,;/|]+/)
-              .map((s) => s.trim())
-              .filter(Boolean)
-          : [];
-        const description = String(r[10] || "Проверено райдерами 2RIDE. В наличии в Бишкеке.").trim();
-        const badge = String(r[11] || "").trim();
-
-        items.push({
-          sku,
-          name,
-          category,
-          price: priceNum,
-          stock,
-          sizes,
-          imageUrl,
-          description,
-          badge
-        });
-      }
-      return items;
-    }
-
     // =========================================================================
-    // 6. BACKGROUND LIVE SYNC (STRICT 4-SECOND TIMEOUT, NEVER BLOCKS UI)
-    // =========================================================================
-    async function syncLiveCatalog(isManual) {
-      const endpoint = getActiveCsvUrl();
-      const sep = endpoint.includes("?") ? "&" : "?";
-      const url = `${endpoint}${sep}_t=${Date.now()}`;
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
-
-      try {
-        const res = await fetch(url, {
-          method: "GET",
-          mode: "cors",
-          cache: "no-store",
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-
-        const text = await res.text();
-        const trimmed = text.trim();
-        if (trimmed.startsWith("<") || trimmed.startsWith("<!DOCTYPE")) {
-          throw new Error("Получен HTML вместо CSV (проверьте публичный доступ к таблице)");
-        }
-
-        const rows = parseRFC4180CSV(text);
-        const parsed = mapSheetRows(rows);
-        if (parsed.length === 0) {
-          throw new Error("В листе «Бот_Каталог» нет активных строк (колонка G = «ДА»)");
-        }
-
-        state.products = parsed;
-        state.syncStatus = `Live (${parsed.length} поз.)`;
-        state.lastError = "";
-        state.lastSyncTime = new Date();
-
-        const cats = getUniqueCategories();
-        if (!cats.includes(state.activeCategory)) {
-          state.activeCategory = "Все";
-        }
-        renderCategories();
-        updateUI();
-        renderAdminStatus();
-
-        if (isManual) showToast(`Live-каталог обновлён (${parsed.length})`);
-      } catch (err) {
-        clearTimeout(timer);
-        state.syncStatus = "Встроенный каталог";
-        if (err && err.name === "AbortError") {
-          state.lastError = "Таймаут 4 сек (Google Sheets не ответил)";
-        } else {
-          state.lastError = err && err.message ? err.message : "Ошибка сети / CORS";
-        }
-        renderAdminStatus();
-        if (isManual) showToast("Ошибка синхронизации (оставлен встроенный)");
-      }
-    }
-
-    // =========================================================================
-    // 7. HELPERS
+    // 5. HELPERS
     // =========================================================================
     function esc(str) {
       return String(str == null ? "" : str)
@@ -2026,11 +1769,12 @@
         </div>
       `;
 
-      if (product.imageUrl) {
+      const imgSrc = normalizeImageUrl(product.imageUrl);
+      if (imgSrc) {
         return `
           <div class="${cls}">
             <img
-              src="${esc(product.imageUrl)}"
+              src="${esc(imgSrc)}"
               alt="${esc(product.name)}"
               loading="lazy"
               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
@@ -2043,7 +1787,7 @@
     }
 
     // =========================================================================
-    // 8. RENDER CATEGORIES & PRODUCTS
+    // 6. RENDER CATEGORIES & PRODUCTS
     // =========================================================================
     function renderCategories() {
       const container = document.getElementById("categoryPills");
@@ -2154,7 +1898,7 @@
     }
 
     // =========================================================================
-    // 9. CART ACTIONS
+    // 7. CART ACTIONS
     // =========================================================================
     function addToCart(sku, size, qtyToAdd) {
       haptic("light");
@@ -2203,7 +1947,7 @@
     }
 
     // =========================================================================
-    // 10. PRODUCT DETAIL MODAL
+    // 8. PRODUCT DETAIL MODAL
     // =========================================================================
     function openProductModal(sku) {
       haptic("light");
@@ -2299,7 +2043,7 @@
     }
 
     // =========================================================================
-    // 11. CART & CHECKOUT MODAL
+    // 9. CART & CHECKOUT MODAL
     // =========================================================================
     function openCartModal() {
       haptic("light");
@@ -2493,7 +2237,7 @@
     }
 
     // =========================================================================
-    // 12. ORDER SUBMISSION TO GOOGLE APPS SCRIPT
+    // 10. ORDER SUBMISSION TO GOOGLE APPS SCRIPT
     // =========================================================================
     async function submitOrder() {
       if (state.isSubmitting) return;
@@ -2698,66 +2442,7 @@
     }
 
     // =========================================================================
-    // 13. HIDDEN ADMIN MODAL
-    // =========================================================================
-    function renderAdminStatus() {
-      const box = document.getElementById("adminStatusBox");
-      if (!box) return;
-      const timeStr = state.lastSyncTime
-        ? state.lastSyncTime.toLocaleTimeString("ru-RU")
-        : "—";
-      box.innerHTML = `
-        <div class="admin-row"><strong>Режим:</strong> ${esc(state.syncStatus)}</div>
-        <div class="admin-row"><strong>Обновлено:</strong> ${esc(timeStr)}</div>
-        <div class="admin-row"><strong>URL:</strong> ${esc(getActiveCsvUrl())}</div>
-        <div class="admin-row"><strong>QR URL:</strong> ${esc(getActiveQrUrl())}</div>
-        ${state.lastError ? `<div class="admin-err"><strong>Последняя ошибка:</strong> ${esc(state.lastError)}</div>` : ""}
-      `;
-    }
-
-    function openAdminModal() {
-      haptic("medium");
-      let savedCsv = "";
-      let savedQr = "";
-      try {
-        savedCsv = localStorage.getItem(STORAGE_CSV_KEY) || "";
-        savedQr = localStorage.getItem(STORAGE_QR_KEY) || "";
-      } catch (_) {}
-      document.getElementById("customCsvInput").value = savedCsv;
-      document.getElementById("customQrInput").value = savedQr;
-      renderAdminStatus();
-      document.getElementById("adminModal").classList.remove("sheet-hidden");
-    }
-
-    function closeAdminModal() {
-      document.getElementById("adminModal").classList.add("sheet-hidden");
-    }
-
-    function saveCustomCsvUrl() {
-      const valCsv = document.getElementById("customCsvInput").value.trim();
-      const valQr = document.getElementById("customQrInput").value.trim();
-      try {
-        if (valCsv) localStorage.setItem(STORAGE_CSV_KEY, valCsv);
-        else localStorage.removeItem(STORAGE_CSV_KEY);
-
-        if (valQr) localStorage.setItem(STORAGE_QR_KEY, valQr);
-        else localStorage.removeItem(STORAGE_QR_KEY);
-      } catch (_) {}
-      syncLiveCatalog(true);
-    }
-
-    function resetCustomCsvUrl() {
-      try {
-        localStorage.removeItem(STORAGE_CSV_KEY);
-        localStorage.removeItem(STORAGE_QR_KEY);
-      } catch (_) {}
-      document.getElementById("customCsvInput").value = "";
-      document.getElementById("customQrInput").value = "";
-      syncLiveCatalog(true);
-    }
-
-    // =========================================================================
-    // 14. SEARCH & GLOBAL UI
+    // 11. SEARCH & GLOBAL UI
     // =========================================================================
     const searchInput = document.getElementById("searchInput");
     const clearSearchBtn = document.getElementById("clearSearchBtn");
@@ -2798,14 +2483,11 @@
     }
 
     // =========================================================================
-    // 15. INSTANT BOOT (ZERO BLOCKING)
+    // 12. INSTANT BOOT (ZERO BLOCKING)
     // =========================================================================
     initTelegram();
     renderCategories();
     updateUI();
-
-    // Background live sync after first paint
-    setTimeout(() => syncLiveCatalog(false), 50);
   </script>
 </body>
 </html>
